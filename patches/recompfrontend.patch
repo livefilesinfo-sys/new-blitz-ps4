@@ -1,0 +1,13 @@
+diff --git a/recompui/src/core/ui_context.cpp b/recompui/src/core/ui_context.cpp
+index 1173d98..d63eb06 100644
+--- a/recompui/src/core/ui_context.cpp
++++ b/recompui/src/core/ui_context.cpp
+@@ -3,6 +3,8 @@
+ #include <unordered_map>
+ #include <fstream>
+ 
++#undef PAGESIZE  // the PS4 C library's limits.h has one
++#undef PAGE_SIZE
+ #include "slot_map.h"
+ #include "RmlUi/Core/StreamMemory.h"
+ #include "RmlUi/../../Source/Core/DocumentHeader.h"

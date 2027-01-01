@@ -1,0 +1,87 @@
+diff --git a/plume_render_interface_types.h b/plume_render_interface_types.h
+index 162bf44..7c508dc 100644
+--- a/plume_render_interface_types.h
++++ b/plume_render_interface_types.h
+@@ -42,15 +42,22 @@ namespace plume {
+ #elif defined(PLUME_SDL_VULKAN_ENABLED)
+     typedef SDL_Window *RenderWindow;
+ #elif defined(__PROSPERO__)
++#   ifdef __PS4__
++#       define PLUME_TV_WIDTH 1920
++#       define PLUME_TV_HEIGHT 1080
++#   else
++#       define PLUME_TV_WIDTH 3840
++#       define PLUME_TV_HEIGHT 2160
++#   endif
+     // PS5 homebrew (plume-ps5): no window; the swap chain draws to a display plane (VK_KHR_display).
+     struct RenderWindow {
+         void* window = nullptr;
+-        uint32_t width = 3840;
+-        uint32_t height = 2160;
++        uint32_t width = PLUME_TV_WIDTH;
++        uint32_t height = PLUME_TV_HEIGHT;
+ 
+         RenderWindow() = default;
+         RenderWindow(std::nullptr_t) : window(nullptr) {}
+-        RenderWindow(void* w, uint32_t width = 3840, uint32_t height = 2160)
++        RenderWindow(void* w, uint32_t width = PLUME_TV_WIDTH, uint32_t height = PLUME_TV_HEIGHT)
+             : window(w), width(width), height(height) {}
+ 
+         bool operator==(const struct RenderWindow& rhs) const {
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index fbd6e18..3964a8f 100644
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -199,7 +199,17 @@ namespace plume {
+     }
+ 
+     // PS5 homebrew (BlitzRecomp, from Nazky/plume-ps5): the static RADV's loader, and a display-plane surface.
+-#if defined(__PROSPERO__)
++#if defined(__PS4__)
++    // PS4 homebrew: ps4-kit's RADV and its presenter, VK_KHR_swapchain on VideoOut over a headless surface.
++    extern "C" int sceSystemServiceHideSplashScreen();
++    extern "C" void *ps4kit_vk_get_instance_proc_addr(void);
++    static VkResult createPs5DisplaySurface(VkInstance instance, VkPhysicalDevice, VkSurfaceKHR *outSurface) {
++        VkHeadlessSurfaceCreateInfoEXT info = {};
++        info.sType = VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT;
++        auto create = PFN_vkCreateHeadlessSurfaceEXT(vkGetInstanceProcAddr(instance, "vkCreateHeadlessSurfaceEXT"));
++        return create != nullptr ? create(instance, &info, nullptr, outSurface) : VK_ERROR_EXTENSION_NOT_PRESENT;
++    }
++#elif defined(__PROSPERO__)
+     extern "C" int sceSystemServiceHideSplashScreen();
+     extern "C" VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vk_icdGetInstanceProcAddr(VkInstance instance, const char *pName) __attribute__((weak));
+ 
+@@ -329,7 +339,9 @@ namespace plume {
+ #   if defined(VULKAN_OBJECT_NAMES_ENABLED) && !defined(__PROSPERO__)
+         VK_EXT_DEBUG_UTILS_EXTENSION_NAME,
+ #   endif
+-#   if defined(__PROSPERO__)
++#   if defined(__PS4__)
++        VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME,
++#   elif defined(__PROSPERO__)
+         VK_KHR_DISPLAY_EXTENSION_NAME,
+ #   elif defined(_WIN64)
+         VK_KHR_WIN32_SURFACE_EXTENSION_NAME,
+@@ -3073,8 +3085,8 @@ namespace plume {
+                 return;
+             }
+         }
+-        dstWidth = 3840;
+-        dstHeight = 2160;
++        dstWidth = PLUME_TV_WIDTH;
++        dstHeight = PLUME_TV_HEIGHT;
+ #   elif defined(_WIN64)
+         RECT rect;
+         GetClientRect(desc.renderWindow, &rect);
+@@ -5552,7 +5564,10 @@ namespace plume {
+ #else
+     VulkanInterface::VulkanInterface() {
+ #endif
+-#if defined(__PROSPERO__)
++#if defined(__PS4__)
++        VkResult res = VK_SUCCESS;
++        volkInitializeCustom(PFN_vkGetInstanceProcAddr(ps4kit_vk_get_instance_proc_addr()));
++#elif defined(__PROSPERO__)
+         // The PS5's RADV is linked into the executable: its ICD entry point is volk's loader.
+         VkResult res = VK_SUCCESS;
+         (void)sceSystemServiceHideSplashScreen();

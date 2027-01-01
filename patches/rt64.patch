@@ -1,0 +1,33 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 02e33b2..d5c2604 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -330,7 +330,9 @@ if (WIN32)
+     set(SDL2_LIBRARIES "SDL2" "SDL2main")
+     link_directories("${PROJECT_SOURCE_DIR}/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/lib/x64")
+ else()
+-    find_package(SDL2 REQUIRED)
++    if (NOT PS4)
++        find_package(SDL2 REQUIRED)
++    endif()
+ endif()
+ 
+ message(STATUS "${SDL2_INCLUDE_DIRS} ${SDL2_LIBRARIES}")
+diff --git a/src/hle/rt64_application_window.cpp b/src/hle/rt64_application_window.cpp
+index f435f63..be89cd0 100755
+--- a/src/hle/rt64_application_window.cpp
++++ b/src/hle/rt64_application_window.cpp
+@@ -123,8 +123,13 @@ namespace RT64 {
+         // BlitzRecomp: PS5 homebrew draws to the whole 4K display plane.
+         bounds.left = 0;
+         bounds.top = 0;
++#   ifdef __PS4__
++        bounds.width = 1920;
++        bounds.height = 1080;
++#   else
+         bounds.width = 3840;
+         bounds.height = 2160;
++#   endif
+ #   else
+         static_assert(false && "Unimplemented");
+ #   endif

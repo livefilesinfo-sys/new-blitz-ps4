@@ -1,0 +1,14 @@
+diff --git a/sljit_src/allocator_src/sljitExecAllocatorFreeBSD.c b/sljit_src/allocator_src/sljitExecAllocatorFreeBSD.c
+index 3b93a4d..303c614 100644
+--- a/sljit_src/allocator_src/sljitExecAllocatorFreeBSD.c
++++ b/sljit_src/allocator_src/sljitExecAllocatorFreeBSD.c
+@@ -25,7 +25,9 @@
+  */
+ 
+ #include <sys/mman.h>
++#ifndef __PS4__
+ #include <sys/procctl.h>
++#endif
+ 
+ #ifdef PROC_WXMAP_CTL
+ static SLJIT_INLINE int sljit_is_wx_block(void)
