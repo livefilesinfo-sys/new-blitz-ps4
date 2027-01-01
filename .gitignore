@@ -1,0 +1,14 @@
+# game files and builds never go in here
+*.zip
+*.z64
+*.n64
+*.v64
+*.nbpak
+*.pkg
+*.elf
+*.elf.gz
+*.bin
+*.o
+*.a
+work/
+out/
