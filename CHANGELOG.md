@@ -5,7 +5,6 @@ Newest first. Versions without `-beta` are stable.
 ## Unreleased
 
 **Still to check**
-- [ ] Creator Mode: exact speed at each clip size
 - [ ] The Windows builder on a computer that never had Ubuntu
 - [ ] Texture packs (`.rtz`)
 - [ ] Two or more controllers, and phone controllers

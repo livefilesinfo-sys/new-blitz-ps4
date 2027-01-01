@@ -11,6 +11,7 @@ Versions 1.0.0 and 1.1.0.
 | Install the `.pkg` with GoldHEN, copied over FTP, and start it | works |
 | Playing 1.0.0 | reported as running great by the owner of this repo |
 | Playing 1.1.0, with Creator Mode and the add-ons in the package | reported as "everything is working great" by the owner of this repo. There are no separate results for each feature |
+| Creator Mode, a full game recorded at 1080p | no issues reported, and the clip was about 1 GB |
 | Add-Ons, **Check** | can't download: the build has no server address (see the [readme](README.md#add-ons-and-mods)) |
 
 One console. No frame rates were measured.
@@ -35,7 +36,7 @@ The app can't run on a computer, so nothing about the game itself was tested the
 ## Not tested
 
 - The Windows builder on a real Windows computer, including setting up Ubuntu
-- Creator Mode's exact speed at each clip size
+- Creator Mode's exact frame rate while recording
 - The ROM from inside the package on a PS4 (the tested package had only the add-ons and rosters in it)
 - The **Add…** button and texture packs on a PS4
 - The build on Linux Mint
