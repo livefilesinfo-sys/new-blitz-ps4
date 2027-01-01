@@ -1,0 +1,2 @@
+https://github.com/livefilesinfo-sys/new-blitz-ps4/releases/download/parts-1.2.0/newblitz-ps4-parts.tar.zst
+cb1446bb03f698c724ef67c725e87509164d53b75d2278e429b02056f8a5d40c

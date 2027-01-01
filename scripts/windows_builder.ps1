@@ -7,7 +7,9 @@ $env:WSL_UTF8 = '1'    # wsl.exe then writes text other programs can read
 $Distro  = 'Ubuntu-24.04'
 $Project = Split-Path -Parent $PSScriptRoot
 $Repo    = 'livefilesinfo-sys/new-blitz-ps4'
-$Packages = 'git make curl ca-certificates unzip cmake ninja-build clang clang-20 lld-20 llvm-20 glslang-tools dotnet-sdk-8.0 golang-go flex bison zstd python3-venv pkg-config libdrm-dev nasm xvfb mesa-vulkan-drivers libsdl2-2.0-0 libfreetype6 libvulkan1'
+$Packages = 'git make curl ca-certificates unzip zstd clang-20 lld-20 llvm-20 dotnet-runtime-8.0 python3-venv xvfb mesa-vulkan-drivers libsdl2-2.0-0 libfreetype6 libvulkan1'
+# Only when the ready-made parts can't be used and everything is built on this computer (PREBUILT.md)
+$MorePackages = 'cmake ninja-build clang glslang-tools dotnet-sdk-8.0 golang-go flex bison pkg-config libdrm-dev nasm'
 
 function Say([string]$Text, [string]$Color = 'White') { Write-Host $Text -ForegroundColor $Color }
 function Step([string]$Text) { Write-Host ''; Write-Host "== $Text" -ForegroundColor Cyan }
@@ -37,9 +39,14 @@ function Invoke-Linux([string]$Body) {
     & wsl.exe -d $Distro -u root --cd / --exec bash $file | Out-Host
     return $LASTEXITCODE
 }
-function Get-BuildScript([string]$ProjectDir, [string]$Rom, [string]$PcApp, [bool]$AddOns) {
+function Install-Tools([string]$Names) {
+    return Invoke-Linux ("export DEBIAN_FRONTEND=noninteractive`ndpkg -s $Names >/dev/null 2>&1 && { echo 'Already installed.'; exit 0; }`n" +
+                         "echo 'Downloading the tools. This takes a few minutes.'`napt-get update -q >/tmp/apt.log 2>&1 && apt-get install -y -q $Names >>/tmp/apt.log 2>&1 || { tail -15 /tmp/apt.log; exit 1; }`necho Done.`n")
+}
+function Get-BuildScript([string]$ProjectDir, [string]$Rom, [string]$PcApp, [bool]$AddOns, [bool]$ReadyMade = $true) {
     $lines = @('cd /root')
     if (-not $AddOns) { $lines += 'export ADDONS=no' }
+    if (-not $ReadyMade) { $lines += 'export PREBUILT=no' }
     if ($PcApp) { $lines += 'export PC_APP=' + (ConvertTo-ShellText (ConvertTo-LinuxPath $PcApp)) }
     $lines += 'bash ' + (ConvertTo-ShellText ((ConvertTo-LinuxPath $ProjectDir) + '/scripts/build_ps4.sh')) + ' ' + (ConvertTo-ShellText (ConvertTo-LinuxPath $Rom))
     return ($lines -join "`n") + "`n"
@@ -92,7 +99,7 @@ function Select-Rom {
 
 function Main {
     Say 'New Blitz for PS4' 'Green'
-    Say 'This makes your own PS4 package from your own ROM. The first time takes 30 minutes to two hours. You can use the computer meanwhile.'
+    Say 'This makes your own PS4 package from your own ROM. The first time takes about 5 to 15 minutes, mostly downloads. You can use the computer meanwhile.'
     if (-not [Environment]::Is64BitOperatingSystem -or [Environment]::OSVersion.Version.Build -lt 19041) { Stop-Here 'This needs a 64-bit Windows 10 (version 2004 or newer) or Windows 11.' }
     if (-not (ConvertTo-LinuxPath $Project)) { Stop-Here 'This folder is on a network drive. Move it to your Downloads folder or Desktop first.' }
 
@@ -113,7 +120,7 @@ function Main {
     $ready = (Get-Command wsl.exe -ErrorAction SilentlyContinue) -and (Test-Distro) -and (Test-DistroRuns)
     if (-not $ready) {
         $free = (Get-PSDrive ($env:SystemDrive.TrimEnd(':'))).Free
-        if ($free -lt 15GB) { Stop-Here ('Drive {0} has {1:N0} GB free. Building needs about 15 GB.' -f $env:SystemDrive, ($free / 1GB)) }
+        if ($free -lt 8GB) { Stop-Here ('Drive {0} has {1:N0} GB free. Building needs about 8 GB.' -f $env:SystemDrive, ($free / 1GB)) }
         Install-Distro
     }
 
@@ -124,17 +131,24 @@ function Main {
     } catch { }
 
     Step 'Tools'
-    $code = Invoke-Linux ("export DEBIAN_FRONTEND=noninteractive`ndpkg -s $Packages >/dev/null 2>&1 && { echo 'Already installed.'; exit 0; }`n" +
-                          "echo 'Downloading the tools. This takes a few minutes.'`napt-get update -q >/tmp/apt.log 2>&1 && apt-get install -y -q $Packages >>/tmp/apt.log 2>&1 || { tail -15 /tmp/apt.log; exit 1; }`necho Done.`n")
+    $code = Install-Tools $Packages
     if ($code -ne 0) { Stop-Here 'The tools could not be installed. Check the internet connection and open this file again.' }
 
     # Extra add-ons and mods you put into New Blitz on this computer come along too.
     $pcApp = Join-Path $env:LOCALAPPDATA 'Blitz2026Recompiled'
     if (-not (Test-Path -LiteralPath $pcApp) -or -not (ConvertTo-LinuxPath $pcApp)) { $pcApp = '' }
-    $code = Invoke-Linux (Get-BuildScript $Project $rom $pcApp $true)
+    $addOns = $true; $readyMade = $true
+    $code = Invoke-Linux (Get-BuildScript $Project $rom $pcApp $addOns $readyMade)
     if ($code -eq 4) {
         if ((Read-Host 'The newest add-ons are not complete. Build without downloaded add-ons? (Y/N)') -notmatch '^[Yy]') { Stop-Here 'Stopped. Open this file again later: it goes on from here.' }
-        $code = Invoke-Linux (Get-BuildScript $Project $rom $pcApp $false)
+        $addOns = $false
+        $code = Invoke-Linux (Get-BuildScript $Project $rom $pcApp $addOns $readyMade)
+    }
+    if ($code -eq 5) {
+        if ((Read-Host 'Build everything on this computer instead? It takes 30 minutes to two hours and about 15 GB. (Y/N)') -notmatch '^[Yy]') { Stop-Here 'Stopped. Open this file again later: it goes on from here.' }
+        $readyMade = $false
+        if ((Install-Tools "$Packages $MorePackages") -ne 0) { Stop-Here 'The tools could not be installed. Check the internet connection and open this file again.' }
+        $code = Invoke-Linux (Get-BuildScript $Project $rom $pcApp $addOns $readyMade)
     }
     if ($code -ne 0) { Stop-Here "It stopped before the end (see above). Open this file again: it goes on where it stopped.`nIf it stops in the same place twice, open an issue at https://github.com/$Repo/issues and attach problem.txt from this folder." }
 
