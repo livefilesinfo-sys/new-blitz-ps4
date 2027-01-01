@@ -5,12 +5,25 @@ Newest first. Versions without `-beta` are stable.
 ## Unreleased
 
 **Still to check**
-- [ ] The Windows builder on a computer that never had Ubuntu
+- [ ] The Windows builder, from start to finish on a real Windows computer
 - [ ] Texture packs (`.rtz`)
 - [ ] Two or more controllers, and phone controllers
 - [ ] Save states, Redo Play, and saves after an update
 - [ ] Long sessions
 - [ ] A PS4 Pro, and other PS4 models and firmwares
+
+## 1.1.1 - 2027-01-01
+
+Only the builder changed. The PS4 app is the same as in 1.1.0.
+
+**Fixed**
+- The builder stopped at step 6 of 8 on a new Ubuntu, which is every first-time Windows computer. It needed zlib's header files and didn't say so. It now uses its own.
+- When a step failed, the reason could be missing. It is now shown, and saved in `problem.txt`.
+
+If 1.1.0 stopped at step 6, download this version and run it. It goes on from there.
+
+**Added**
+- Installing over FTP is in the readme and in the builder's last message.
 
 ## 1.1.0 - 2027-01-01
 

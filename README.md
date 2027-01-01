@@ -1,6 +1,6 @@
 # New Blitz for PS4
 
-**Version 1.1.0** · [Changelog](CHANGELOG.md)
+**Version 1.1.1** · [Changelog](CHANGELOG.md)
 
 [New Blitz](https://newblitz.com/) running natively on a jailbroken PS4, no emulator. New Blitz is the Blitz Recomp team's fan project that recompiles the Nintendo 64 version of NFL Blitz 2000. This is an unofficial PS4 port, made from their open-source PS5 version.
 
@@ -105,7 +105,7 @@ Clips are 720p. Settings → Media also has 540p and 1080p. A full game recorded
 | `This isn't a ROM New Blitz can use` | You need NFL Blitz 2000, USA, v1.0 or v1.1 |
 | `The newest add-ons couldn't be downloaded` | Check the internet connection and run it again. You can also go on without them |
 | `Missing: ...` (Linux) | Run the `sudo apt` line again |
-| `FAILED. The end of ...` | Run it again. If it stops in the same place, open an issue and paste what it shows |
+| `FAILED. The end of ...` | Run it again. If it stops in the same place, open an issue and attach `problem.txt` from the project's folder |
 | `Killed`, or the computer freezes | Not enough memory. Close other programs and run it again |
 | The PS4 doesn't list the `.pkg` | USB: the stick has to be exFAT, the file must not be inside a folder, and **Package Source** has to be **usb**. FTP: the file has to be in `/data/pkg`, and **Package Source** has to be **Hdd** |
 | FileZilla can't connect | Check the IP address, the port `2121`, and that the FTP server is on. Both devices have to be on the same network |

@@ -1,10 +1,10 @@
 # Testing
 
-What was tested, how, and what was not. Last updated 2027-01-01, 1.1.0.
+What was tested, how, and what was not. Last updated 2027-01-01, 1.1.1.
 
 ## On a real PS4
 
-Versions 1.0.0 and 1.1.0.
+Versions 1.0.0 and 1.1.0. The app in 1.1.1 is the same as in 1.1.0.
 
 | Check | Result |
 |---|---|
@@ -18,11 +18,11 @@ One console. No frame rates were measured.
 
 ## On a computer
 
-Version 1.1.0.
+Version 1.1.1.
 
 | Check | Result |
 |---|---|
-| The whole Linux script, in a folder with a space in its name, over a 1.0.0 work folder, with a v1.0 ROM | builds. New Blitz itself was built again from fresh sources; the toolchain and Mesa were kept from the 1.0.0 test, which started from an empty folder |
+| The whole Linux script on a clean Ubuntu 24.04, with only the tools the Windows builder installs and a v1.0 ROM | builds from an empty folder. The first try stopped at step 6 as on Windows, and after the fix it went on from there to the end |
 | Functions and files of the result | the same as in the hand-made package for the PS4 |
 | Getting the newest add-ons | New Blitz's own Linux app downloaded all four paks and the rosters, and the check passed. This was against a copy of the add-ons on a local test server, because the test computer can't reach the real one |
 | An add-on server that doesn't answer | the builder stops and says so |
@@ -35,7 +35,7 @@ The app can't run on a computer, so nothing about the game itself was tested the
 
 ## Not tested
 
-- The Windows builder on a real Windows computer, including setting up Ubuntu
+- The Windows builder from start to finish on a real Windows computer. 1.1.0 set up Ubuntu there and got to step 6 of 8, where it stopped. 1.1.1 fixes that
 - Creator Mode's exact frame rate while recording
 - The ROM from inside the package on a PS4 (the tested package had only the add-ons and rosters in it)
 - The **Add…** button and texture packs on a PS4
