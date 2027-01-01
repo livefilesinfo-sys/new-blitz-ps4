@@ -80,7 +80,7 @@ New Blitz has no code mods. Add-ons and texture packs are all it takes.
 2. Hold **R3** and press **up** on the D-pad to record or pause, **down** to stop and save, **left** twice to throw the clip away.
 3. To get your clips, open **Settings → Media → Clips** and scan the code with your phone, or copy them over FTP from `/data/blitzrecomp/Blitz2026Recompiled/recordings`.
 
-Clips are 720p. Settings → Media also has 540p and 1080p. If the game slows down while recording, choose 540p. This is new and [hasn't been tried on a PS4 yet](TESTING.md).
+Clips are 720p. Settings → Media also has 540p and 1080p. If the game slows down while recording, choose 540p.
 
 ## If something goes wrong
 

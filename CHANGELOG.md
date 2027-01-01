@@ -5,8 +5,7 @@ Newest first. Versions without `-beta` are stable.
 ## Unreleased
 
 **Still to check**
-- [ ] Creator Mode on a PS4: speed, picture, sound, and getting the clips
-- [ ] Add-ons that come inside the package
+- [ ] Creator Mode: exact speed at each clip size
 - [ ] The Windows builder on a computer that never had Ubuntu
 - [ ] Texture packs (`.rtz`)
 - [ ] Two or more controllers, and phone controllers
@@ -16,7 +15,7 @@ Newest first. Versions without `-beta` are stable.
 
 ## 1.1.0 - 2027-01-01
 
-Built and checked on a computer. Not played on a PS4 yet.
+Played on a real PS4, where everything is reported as working great.
 
 **Added**
 - **Double-click builder for Windows.** It sets up everything, asks for your ROM and leaves the finished package in a folder.
