@@ -4,11 +4,17 @@
 # Ubuntu 24.04, 64-bit (also in WSL). Result: out/New-Blitz-PS4-v<version>.pkg and its .elf (for crash logs).
 # Downloads and builds go to ~/newblitz-ps4-build (WORK=<folder> for another one, without spaces). Running it again goes on
 # where it stopped.
+# The newest add-ons (2026 Season, leagues, weekly rosters) are downloaded first and go into the package, with your ROM and
+# whatever you put in the folder "My add-ons and mods". Options, in front of the line:
+#   ADDONS=no        no downloaded add-ons          ROM_INSIDE=no    leave the ROM out of the package
+#   MY_ADDONS=<folder>, PC_APP=<New Blitz's settings folder on this computer, for the add-ons you put in there>
 set -euo pipefail
-VERSION="${VERSION:-01.00}"
+VERSION="${VERSION:-01.10}"
+BUILD=1388  # New Blitz 1.1.8's own number: add-ons say which build they need
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# -ge 1 ] && [ -f "$1" ] || { echo "usage: bash scripts/build_ps4.sh <your NFL Blitz 2000 (USA) ROM>"; exit 1; }
 ROM="$(readlink -f "$1")"
+ADDONS="${ADDONS:-yes}"; MY_ADDONS="${MY_ADDONS:-$HERE/My add-ons and mods}"; PC_APP="${PC_APP:-}"
 W="$(readlink -m "${WORK:-$HOME/newblitz-ps4-build}")"
 case "$W" in *" "*) echo "The work folder can't have a space in its name: $W"; exit 1;; esac
 mkdir -p "$W"/{src,logs,build,tools}
@@ -35,14 +41,21 @@ get() {  # get <folder> <repo> <commit>: exactly this version
 }
 
 missing=""
-for t in git make curl cmake ninja clang-20 ld.lld-20 llvm-ar-20 clang++ glslangValidator dotnet go flex bison zstd python3 pkg-config unzip; do
+for t in git make curl cmake ninja clang-20 ld.lld-20 llvm-ar-20 clang++ glslangValidator dotnet go flex bison zstd python3 pkg-config unzip nasm xvfb-run; do
     command -v $t >/dev/null || missing="$missing $t"
 done
 [ -d /usr/include/libdrm ] || missing="$missing libdrm-dev"
+ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1 || missing="$missing mesa-vulkan-drivers"
 python3 -c 'import ensurepip' 2>/dev/null || missing="$missing python3-venv"
 [ -z "$missing" ] || { echo "Missing:$missing. Run the 'sudo apt install' line of the install guide first."; exit 1; }
 
-step "1/7 Checking your ROM"
+if [ -d "$S/newblitz" ] && [ "$(cat "$W/.patches" 2>/dev/null || true)" != "$(cat "$HERE"/patches/*.patch | sha256sum)" ]; then
+    echo "A newer version of this project: its changes are applied to fresh sources."
+    rm -rf "$S/newblitz" "$S/.submodules" "$W/build/app" "$W/.done-patches" "$W/.done-recomp" "$W/.done-libs"
+fi
+cat "$HERE"/patches/*.patch | sha256sum > "$W/.patches"
+
+step "1/8 Checking your ROM"
 get newblitz blitzrecomp/newblitz bc8952c085ace9668168d3085b51588ad8ac573b
 NB="$S/newblitz"
 find "$NB/rom" -type f ! -name README.md -delete
@@ -64,7 +77,18 @@ cd "$NB"
 [ -x .venv/bin/python ] || run venv make venv
 make -s rom-import > "$W/logs/rom.log" 2>&1 && make -s rom-verify || { cat "$W/logs/rom.log"; echo "This isn't a ROM New Blitz can use. You need NFL Blitz 2000 (USA), v1.0 or v1.1."; exit 1; }
 
-step "2/7 Getting the sources"
+step "2/8 The newest add-ons and mods"
+if [ "$ADDONS" = no ]; then echo "   left out (ADDONS=no)"; else
+    bash "$HERE/scripts/get_addons.sh" "$W" || { echo "The newest add-ons couldn't be downloaded. Check the internet connection and run this again, or put ADDONS=no in front of the line to build without them."; exit 4; }
+fi
+addons=(--build $BUILD --out "$W/build/setup" --mine "$MY_ADDONS")
+[ "$ADDONS" = no ] || addons+=(--app "$W/addons/home/.config/Blitz2026Recompiled")
+[ -z "$PC_APP" ] || addons+=(--app "$PC_APP")
+[ "${ROM_INSIDE:-yes}" = no ] || addons+=(--rom build/baserom.z64)
+rc=0; python3 -I "$HERE/scripts/collect_addons.py" "${addons[@]}" || rc=$?
+[ $rc = 0 ] || { [ $rc = 3 ] && [ "$ADDONS" = no ]; } || { echo "Not every add-on is the newest one. Run this again in a few minutes, or put ADDONS=no in front of the line to build without them."; exit 4; }
+
+step "3/8 Getting the sources"
 if [ ! -f "$S/.submodules" ]; then run submodules git submodule update --init --recursive --depth 1; touch "$S/.submodules"; fi
 get ps4-kit iHaiDeeZ/ps4-kit a59130492a134443ba7ce747e56968127fe11142
 get oo OpenOrbis/OpenOrbis-PS4-Toolchain 0a1aaf9dd4a92695538bdeb09fb056d06dd11725
@@ -76,6 +100,8 @@ get LibOrbisPkg maxton/LibOrbisPkg 643477263b2644e0803e0f58b8726ea4e3f3b7d4
 get SDL libsdl-org/SDL fa24d868ac2f8fd558e4e914c9863411245db8fd
 get freetype freetype/freetype 42608f77f20749dd6ddc9e0536788eaad70ea4b5
 get zlib madler/zlib 51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf
+get x264 mirror/x264 b35605ace3ddf7c1a5d67a2eb553f034aef41d55
+get vo-aacenc mstorsjo/vo-aacenc 41158e488b3fd4e7e0737789bfc717971ee09f10
 if [ ! -f "$S/llvm/.got" ]; then
     echo "   llvm"; rm -rf "$S/llvm"
     git -c advice.detachedHead=false clone -q --depth 1 --filter=blob:none --sparse -b llvmorg-$LLVM_VER https://github.com/llvm/llvm-project "$S/llvm"
@@ -95,7 +121,7 @@ STUBS="$W/tools/lib.tar.gz"
 echo "050b4898510dc6836c0d14a54d740c81be9ce376b1f2f8a5e57699eb82d584cf  $STUBS" | sha256sum -c --quiet || { rm -f "$STUBS"; exit 1; }
 
 F="--target=x86_64-pc-freebsd12-elf -D_GNU_SOURCE -D__PS4__ -D__ORBIS__ -D__OPENORBIS__ -D__BSD_VISIBLE -fPIC -funwind-tables -march=btver2 -O2 -isysroot $OO -isystem $PS4_SYSROOT/libc-overlay -isystem $OO/include -w"
-step "3/7 PS4 toolchain"
+step "4/8 PS4 toolchain"
 if ! done_ toolchain; then
     rm -rf "$OO" "$PS4_SYSROOT" "$P"; mkdir -p "$OO"/{lib,bin/linux,cmake,usr/bin,usr/include,usr/lib} "$PS4_SYSROOT"/{lib,include} "$P"/{lib,include/SDL2} "$W/host-tools/bin"
     chmod +x "$PS4_KIT"/toolchain/*.sh "$PS4_KIT"/scripts/*.sh "$PS4_KIT"/gpu/*.sh
@@ -132,7 +158,7 @@ if ! done_ toolchain; then
     mark toolchain
 fi
 
-step "4/7 Controllers, sound and fonts (SDL, FreeType, zlib)"
+step "5/8 Controllers, sound and fonts (SDL, FreeType, zlib)"
 if ! done_ libs; then
     B="$W/build/zlib"; rm -rf "$B"; mkdir -p "$B"
     for f in "$S"/zlib/*.c; do clang-20 $F -DHAVE_UNISTD_H -c "$f" -o "$B/$(basename "$f").o"; done
@@ -149,14 +175,32 @@ if ! done_ libs; then
     mark libs
 fi
 
-step "5/7 PS4 graphics driver (Mesa RADV, the first long part)"
+if ! done_ recorder; then  # Creator Mode's picture (x264) and sound (vo-aacenc)
+    echo "   Creator Mode"
+    B="$W/build/recorder"; rm -rf "$B"; mkdir -p "$B"/{x264,aac,empty}; cp -r "$S/x264/." "$B/x264"
+    printf '%s\n' '#!/bin/bash' "# configure's probes only have to link; the real link is New Blitz's" \
+        "for a in \"\$@\"; do [ \"\$a\" = -c ] && exec clang-20 $F -Dpthread_create=blitz_x264_pthread_create \"\$@\"; done" \
+        "exec clang-20 $F -fuse-ld=$(command -v ld.lld-20) -nostdlib -Wl,--unresolved-symbols=ignore-all \"\$@\"" > "$B/cc"
+    chmod +x "$B/cc"; for l in m pthread; do llvm-ar-20 rc "$B/empty/lib$l.a"; done
+    cd "$B/x264"
+    run x264-configure env CC="$B/cc" AR=llvm-ar-20 RANLIB=llvm-ranlib-20 STRIP=llvm-strip-20 AS=nasm ./configure --host=x86_64-freebsd \
+        --enable-static --enable-pic --disable-cli --disable-opencl --bit-depth=8 --chroma-format=420 --disable-avs --disable-swscale \
+        --disable-lavf --disable-ffms --disable-gpac --disable-lsmash --prefix="$P" --extra-ldflags="-L$B/empty"
+    run x264 make -j"$JOBS" lib-static; run x264-install make install-lib-static
+    cd "$S/vo-aacenc"
+    for f in common/cmnMemory.c aacenc/basic_op/*.c aacenc/src/*.c; do clang-20 $F -Iaacenc/inc -Iaacenc/basic_op -Icommon/include -c "$f" -o "$B/aac/$(basename "$f" .c).o"; done
+    rm -f "$P/lib/libvo-aacenc.a"; llvm-ar-20 rcs "$P/lib/libvo-aacenc.a" "$B"/aac/*.o; cp common/include/*.h "$P/include/"
+    cd "$NB"; mark recorder
+fi
+
+step "6/8 PS4 graphics driver (Mesa RADV, the first long part)"
 if ! done_ mesa; then
     D="$S/libdrm"; mkdir -p "$D/include/drm" "$D/amdgpu"; cp /usr/include/libdrm/*.h "$D/include/drm/"; cp /usr/include/xf86drm*.h "$D/"; cp /usr/include/libdrm/amdgpu.h "$D/amdgpu/"
     LDLLD="$(command -v ld.lld-20)"; [ "$LDLLD" = /usr/bin/ld.lld-20 ] || echo "   note: ld.lld-20 is at $LDLLD, Mesa expects /usr/bin"
     run mesa bash "$PS4_KIT/gpu/build-mesa.sh"; mark mesa
 fi
 
-step "6/7 The game's code, from your ROM"
+step "7/8 The game's code, from your ROM"
 cd "$NB"
 if ! done_ patches; then
     run patches make patches
@@ -173,15 +217,16 @@ if ! done_ recomp; then
     mark recomp
 fi
 
-step "7/7 New Blitz (the second long part)"
+step "8/8 New Blitz (the second long part)"
 A="$W/build/app"
 [ -x "$W/tools/file_to_c" ] || clang++ -std=c++17 -O2 lib/rt64/src/tools/file_to_c/file_to_c.cpp -o "$W/tools/file_to_c"
 run configure cmake -S . -B "$A" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PS4_KIT/toolchain/ps4-kit-toolchain.cmake" \
     -DCLANG_VER=20 -DPS4_KIT_NETFS=OFF -DPS4_MESA_BUILD="$PS4_MESA_BUILD" -DBLITZ_PS4_PREFIX="$P" -DBLITZ_FLAVOUR=modern \
-    -DBLITZ_CONTENT=public -DBLITZ_SAVESTATES=ON -DBLITZ_VERSION=1.0.0 -DRT64_HOST_FILE_TO_C="$W/tools/file_to_c"
+    -DBLITZ_CONTENT=public -DBLITZ_SAVESTATES=ON -DBLITZ_SOFT_RECORDER=ON -DBLITZ_VERSION=1.1.8 -DBLITZ_BUILD_NUMBER=$BUILD -DRT64_HOST_FILE_TO_C="$W/tools/file_to_c"
 run app ninja -C "$A" -j"$JOBS" BlitzRecompiled BlitzRecompiled_eboot
 T="$W/build/stage"; rm -rf "$T"; mkdir -p "$T/sce_sys" "$T/packs" "$HERE/out"
 cp "$A/BlitzRecompiled_eboot/eboot.bin" "$T/"; cp -R "$A/assets" "$A/art" "$T/"; cp "$A/recompcontrollerdb.txt" "$T/"; cp art/credits/credits.wms "$T/art/"
+if [ -f "$W/build/setup/builder_done" ]; then cp -R "$W/build/setup" "$T/setup"; fi
 echo packs > "$T/packs/readme.txt"; echo 1 > "$T/engine-original"
 .venv/bin/python -c "
 from PIL import Image; import sys
@@ -192,4 +237,4 @@ cp "$(tail -1 "$W/logs/package.log")" "$OUT.pkg"; cp "$A/BlitzRecompiled" "$OUT.
 dotnet "$W/tools/pkgtool/PkgTool.Core.dll" pkg_validate "$OUT.pkg" > "$W/logs/validate.log" 2>&1 || true
 if ! grep -q '^\[OK\]' "$W/logs/validate.log" || grep -qv '^\[OK\]' "$W/logs/validate.log"; then grep -v '^\[OK\]' "$W/logs/validate.log"; echo "The package didn't pass its check"; exit 1; fi
 echo; echo "Done: $OUT.pkg"
-echo "It has code made from your ROM in it: keep it for yourself."
+echo "It has code made from your ROM, and your add-ons, in it: keep it for yourself."
