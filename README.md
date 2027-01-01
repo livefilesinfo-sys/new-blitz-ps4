@@ -1,6 +1,6 @@
 # New Blitz for PS4
 
-**Version 1.1.1** · [Changelog](CHANGELOG.md)
+**Version 1.2.0** · [Changelog](CHANGELOG.md)
 
 [New Blitz](https://newblitz.com/) running natively on a jailbroken PS4, no emulator. New Blitz is the Blitz Recomp team's fan project that recompiles the Nintendo 64 version of NFL Blitz 2000. This is an unofficial PS4 port, made from their open-source PS5 version.
 
@@ -8,12 +8,12 @@
 
 ## Install guide
 
-No experience needed. Allow 30 minutes to two hours the first time. Nearly all of that is the computer working by itself.
+No experience needed. Allow about 5 to 15 minutes the first time, mostly for downloads. The computer does it by itself.
 
 ### What you need
 
 - A jailbroken PS4 running **GoldHEN**
-- A 64-bit Windows 10 or 11 computer (or Ubuntu 24.04 / Linux Mint 22), with about **15 GB free** and 8 GB of memory or more
+- A 64-bit Windows 10 or 11 computer (or Ubuntu 24.04 / Linux Mint 22), with about **8 GB free**
 - Your own ROM of **NFL Blitz 2000 (USA)** for the Nintendo 64, v1.0 or v1.1, as `.z64`, `.n64`, `.v64` or a `.zip` with one inside. It can't be provided here.
 - A way to get the package onto the PS4: a USB stick formatted as exFAT, **or** FTP over your network with a free program such as [FileZilla](https://filezilla-project.org/)
 
@@ -26,7 +26,7 @@ Download **[NewBlitz-PS4.zip](https://github.com/livefilesinfo-sys/new-blitz-ps4
 1. Double-click **`Build New Blitz for PS4.bat`**. If Windows says it protected your PC, press **More info**, then **Run anyway**.
 2. Choose your ROM in the window that opens.
 3. The first time, Windows asks for permission to set up Ubuntu. Press **Yes**. If it then tells you to restart, restart and double-click the same file again.
-4. Wait. It first gets the **newest add-ons and weekly rosters**, then counts to **8/8**.
+4. Wait. It first gets the **newest add-ons and weekly rosters**, then counts to **5/5**.
 
 The folder **`PS4 package`** opens with your `.pkg` in it. Your ROM and the add-ons are already inside, so nothing has to be copied to the PS4 by FTP. Keep the file for yourself.
 
@@ -38,7 +38,7 @@ If it stops or you close it, double-click it again. It goes on where it left off
 In a terminal:
 
 ```
-sudo apt update && sudo apt install -y git make curl unzip cmake ninja-build clang clang-20 lld-20 llvm-20 glslang-tools dotnet-sdk-8.0 golang-go flex bison zstd python3-venv pkg-config libdrm-dev nasm xvfb mesa-vulkan-drivers libsdl2-2.0-0 libfreetype6 libvulkan1
+sudo apt update && sudo apt install -y git make curl unzip ca-certificates zstd clang-20 lld-20 llvm-20 dotnet-runtime-8.0 python3-venv xvfb mesa-vulkan-drivers libsdl2-2.0-0 libfreetype6 libvulkan1
 curl -L -o NewBlitz-PS4.zip https://github.com/livefilesinfo-sys/new-blitz-ps4/releases/latest/download/NewBlitz-PS4.zip
 unzip NewBlitz-PS4.zip
 cd NewBlitz-PS4
@@ -81,7 +81,7 @@ Start **New Blitz**. The first start is slower, because it takes in the add-ons 
 
 **Included by themselves:** the 2026 Season, every league New Blitz offers, and the newest weekly rosters. The builder runs New Blitz's own computer app for a moment to download them the official way, then checks each one against New Blitz's current list. If one isn't the newest, it tells you and stops.
 
-**To update later:** run the builder again and install the new `.pkg` over the old one. Your saves stay. After the first time this takes a few minutes. The PS4 can't download them by itself, because the New Blitz team leaves the address of its add-on server out of the public source.
+**To update later:** run the builder again and install the new `.pkg` over the old one. Your saves stay. That takes a minute or two. The PS4 can't download them by itself, because the New Blitz team leaves the address of its add-on server out of the public source.
 
 **Your own extras:** put them in the folder **`My add-ons and mods`** before you build: `.nbpak` paks, `.rtz` texture packs, art, announcer sounds, rules, roster packs and uniform sets. Anything you already added to New Blitz on the same Windows computer comes along too.
 
@@ -151,6 +151,7 @@ No. Settings and saves are in `/data/blitzrecomp`, and installing a newer `.pkg`
 |---|---|
 | `Build New Blitz for PS4.bat` | the double-click builder; `scripts/windows_builder.ps1` is what it runs |
 | `scripts/build_ps4.sh` | builds everything and makes the `.pkg` |
+| `scripts/prebuilt.py`, `.github/workflows/prebuilt.yml` | the [ready-made parts](PREBUILT.md) |
 | `scripts/get_addons.sh`, `collect_addons.py` | download the newest add-ons and check them |
 | `patches/newblitz.patch` | the PS4 layer of New Blitz: start-up, memory, network, logs, Creator Mode, add-ons |
 | `patches/plume.patch`, `rt64.patch` | the picture on the PS4's screen |

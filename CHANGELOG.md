@@ -11,6 +11,16 @@ Newest first. Versions without `-beta` are stable.
 - [ ] Long sessions
 - [ ] A PS4 Pro, and other PS4 models and firmwares
 
+## 1.2.0 - 2027-01-01
+
+Only the builder changed. The PS4 app is the same as in 1.1.0.
+
+**Changed**
+- **The first build takes minutes instead of up to two hours.** The parts that aren't made from the game are downloaded ready-made, and only the game's code is built on your computer. On the test computer the build went from over 30 minutes to a minute and a half.
+- It needs about 8 GB of space instead of 15, and downloads far less.
+- GitHub makes the ready-made parts from public source code, without a ROM. [How that works](PREBUILT.md)
+- If they can't be downloaded, the builder can still build everything itself.
+
 ## 1.1.1 - 2027-01-01
 
 Only the builder changed. The PS4 app is the same as in 1.1.0.

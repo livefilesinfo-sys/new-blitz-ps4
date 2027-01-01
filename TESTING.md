@@ -1,10 +1,10 @@
 # Testing
 
-What was tested, how, and what was not. Last updated 2027-01-01, 1.1.1.
+What was tested, how, and what was not. Last updated 2027-01-01, 1.2.0.
 
 ## On a real PS4
 
-Versions 1.0.0 and 1.1.0. The app in 1.1.1 is the same as in 1.1.0.
+Versions 1.0.0 and 1.1.0. The app in 1.1.1 and 1.2.0 is the same as in 1.1.0.
 
 | Check | Result |
 |---|---|
@@ -18,12 +18,15 @@ One console. No frame rates were measured.
 
 ## On a computer
 
-Version 1.1.1.
+Version 1.2.0.
 
 | Check | Result |
 |---|---|
-| The whole Linux script on a clean Ubuntu 24.04, with only the tools the Windows builder installs and a v1.0 ROM | builds from an empty folder. The first try stopped at step 6 as on Windows, and after the fix it went on from there to the end |
-| The Windows builder on a real Windows computer | reported as working by the owner of this repo, after 1.1.0 had stopped at step 6 of 8 |
+| The full build (`PREBUILT=no`) on a clean Ubuntu 24.04, with only the tools the Windows builder installs and a v1.0 ROM | builds from an empty folder. The first try stopped at step 6 as on Windows, and after the fix it went on from there to the end |
+| The Windows builder on a real Windows computer | 1.1.1 is reported as working by the owner of this repo |
+| The fast build on another clean Ubuntu 24.04, with only the tools the Windows builder now installs, in a folder with a space in its name | 1 minute 27 seconds after the tools were installed |
+| The ready-made parts GitHub made (`parts-1.2.0`) | build the app in 1 minute 30 seconds, with the same functions, order and sizes as the full build |
+| Fast build against full build | the same app, byte for byte, when both used the same folder name |
 | Functions and files of the result | the same as in the hand-made package for the PS4 |
 | Getting the newest add-ons | New Blitz's own Linux app downloaded all four paks and the rosters, and the check passed. This was against a copy of the add-ons on a local test server, because the test computer can't reach the real one |
 | An add-on server that doesn't answer | the builder stops and says so |
@@ -36,6 +39,7 @@ The app can't run on a computer, so nothing about the game itself was tested the
 
 ## Not tested
 
+- The fast Windows builder (1.2.0) on a real Windows computer
 - Creator Mode's exact frame rate while recording
 - The ROM from inside the package on a PS4 (the tested package had only the add-ons and rosters in it)
 - The **Add…** button and texture packs on a PS4
