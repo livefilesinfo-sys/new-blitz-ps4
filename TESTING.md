@@ -8,7 +8,7 @@ Versions 1.0.0 and 1.1.0.
 
 | Check | Result |
 |---|---|
-| Install the `.pkg` with GoldHEN and start it | works |
+| Install the `.pkg` with GoldHEN, copied over FTP, and start it | works |
 | Playing 1.0.0 | reported as running great by the owner of this repo |
 | Playing 1.1.0, with Creator Mode and the add-ons in the package | reported as "everything is working great" by the owner of this repo. There are no separate results for each feature |
 | Add-Ons, **Check** | can't download: the build has no server address (see the [readme](README.md#add-ons-and-mods)) |
