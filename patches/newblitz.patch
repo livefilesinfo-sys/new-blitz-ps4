@@ -1,8 +1,18 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index b5ffa79..42f9cf0 100644
+index b5ffa79..27f382a 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -257,6 +257,24 @@ if (IOS)
+@@ -21,6 +21,9 @@ else()
+ endif()
+ execute_process(COMMAND git rev-list --count HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE BLITZ_BUILD OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+ execute_process(COMMAND git rev-parse --short HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE BLITZ_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
++if (DEFINED BLITZ_BUILD_NUMBER)
++    set(BLITZ_BUILD "${BLITZ_BUILD_NUMBER}")  # the public tree's commit count isn't the team's: add-ons ask for theirs (min_build)
++endif()
+ if (NOT BLITZ_BUILD)
+     set(BLITZ_BUILD "0")
+ endif()
+@@ -257,6 +260,24 @@ if (IOS)
      if (NOT EXISTS ${RT64_HOST_SPIRV_CROSS_MSL})
          message(FATAL_ERROR "build/bin/spirv_cross_msl is missing: build the Mac app once (make app)")
      endif()
@@ -27,7 +37,7 @@ index b5ffa79..42f9cf0 100644
  elseif (PS5)
      # PS5 homebrew (docs/PS5_HOMEBREW.md; the PS5 payload SDK's toolchain/prospero.cmake): SDL2's PS5 port and FreeType
      # from tools/ps5/setup_sdk.sh, no native file dialog, emulated thread-local storage, the Zen 2's SSE4.1.
-@@ -549,6 +567,8 @@ elseif (WIN32)
+@@ -549,6 +570,8 @@ elseif (WIN32)
      # The in-game recorder's encoder (recorder_backend.h): Media Foundation's Sink Writer, H.264 + AAC into an .mp4.
      target_sources(BlitzRecompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/recorder_windows.cpp)
      target_link_libraries(BlitzRecompiled PRIVATE mfplat mfreadwrite mfuuid strmiids ole32)
@@ -36,7 +46,26 @@ index b5ffa79..42f9cf0 100644
  elseif (PS5)
      target_sources(BlitzRecompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/platform_ps5.cpp)
  elseif (ANDROID)
-@@ -693,7 +713,9 @@ if (APPLE AND NOT IOS)
+@@ -563,9 +586,16 @@ elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+ endif()
+ # The recorder's software encoder (recorder_soft.cpp: x264 and vo-aacenc, tools/recorder_deps.sh): the PS5's; on a Mac only to
+ # test it (-DBLITZ_SOFT_RECORDER=ON, BLITZ_RECORD_SOFT=1).
+-option(BLITZ_SOFT_RECORDER "The recorder's software encoder" ${PS5})
++if (PS4)
++    set(_blitz_soft_recorder ON)
++else()
++    set(_blitz_soft_recorder ${PS5})
++endif()
++option(BLITZ_SOFT_RECORDER "The recorder's software encoder" ${_blitz_soft_recorder})
+ if (BLITZ_SOFT_RECORDER)
+-    if (PS5)
++    if (PS4)
++        set(RECORDER_DEPS ${BLITZ_PS4_PREFIX})
++    elseif (PS5)
+         set(RECORDER_DEPS ${CMAKE_SOURCE_DIR}/build/recorder_deps/ps5)
+     else()
+         set(RECORDER_DEPS ${CMAKE_SOURCE_DIR}/build/recorder_deps/mac)
+@@ -693,7 +723,9 @@ if (APPLE AND NOT IOS)
      target_link_options(BlitzRecompiled PRIVATE "-fuse-ld=${CMAKE_SOURCE_DIR}/platform/macos/ld64")
  endif()
  
@@ -47,7 +76,7 @@ index b5ffa79..42f9cf0 100644
  target_include_directories(BlitzRecompiled PRIVATE ${SDL2_INCLUDE_DIRS})
  if (WIN32)
      # RT64's Windows SDL keeps its headers in include/ itself; our sources include <SDL2/SDL.h>.
-@@ -719,6 +741,8 @@ elseif (APPLE)
+@@ -719,6 +751,8 @@ elseif (APPLE)
      include(${CMAKE_SOURCE_DIR}/platform/macos/apple_bundle.cmake)
  elseif (WIN32)
      include(${CMAKE_SOURCE_DIR}/platform/windows/windows_stage.cmake)
@@ -56,7 +85,7 @@ index b5ffa79..42f9cf0 100644
  elseif (PS5)
      include(${CMAKE_SOURCE_DIR}/platform/ps5/ps5_stage.cmake)
  elseif (ANDROID)
-@@ -741,6 +765,8 @@ if (CMAKE_HOST_APPLE)
+@@ -741,6 +775,8 @@ if (CMAKE_HOST_APPLE)
      set(SPIRVCROSS "DYLD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/lib/rt64/src/contrib/spirv-cross/lib/arm64" "${PROJECT_SOURCE_DIR}/lib/rt64//src/contrib/spirv-cross/bin/x64/spirv-cross")
  elseif (CMAKE_HOST_WIN32)
      set(DXC "${PROJECT_SOURCE_DIR}/lib/rt64/src/contrib/dxc/bin/x64/dxc.exe")
@@ -139,6 +168,155 @@ index 0000000..9670eef
 +target_link_libraries(BlitzRecompiled PRIVATE Freetype::Freetype
 +    -lSceUserService -lScePad -lSceAudioOut -lSceNetCtl -lSceHttp -lSceSsl -lSceVideoOut -lSceGnmDriver)
 +add_custom_command(TARGET BlitzRecompiled POST_BUILD ${BLITZ_STAGE_RESOURCES} VERBATIM COMMENT "Staging the PS4 title's resources")
+diff --git a/src/game/addons.cpp b/src/game/addons.cpp
+index 3a8dcf6..9f3e72e 100644
+--- a/src/game/addons.cpp
++++ b/src/game/addons.cpp
+@@ -256,6 +256,9 @@ namespace {
+             if (!ec) r.add(what + " " + p.filename().string());
+         };
+         if (ext == ".wms") put(app() / "art" / "files", "art");
++#if defined(__PS4__)
++        else if (ext == ".rtz") put(app() / "mods", "texture pack");  // RT64's: the runtime finds it at the next start and uses it
++#endif
+         else if (ext == ".wbk" || ext == ".ptr" || ext == ".bfx") put(app() / "announcer", "announcer");
+         else if (ext == ".json") {
+             std::ifstream f{p};
+@@ -352,7 +355,11 @@ namespace {
+                 else r.skip(p.filename().string() + ": " + error);
+             }
+             else if (lower(p.extension().string()) == ".zip") {
++                #if defined(__PS4__)
++                fs::path tmp = blitz::rom_drop_folder() / "addons" / (".unpack-" + std::to_string(std::rand()));  // no /tmp there
++#else
+                 fs::path tmp = fs::temp_directory_path(ec) / ("blitz-addon-" + std::to_string(std::rand()));
++#endif
+                 if (unzip(p, tmp)) install_dir(tmp, r);
+                 else r.skip(p.filename().string() + ": the zip can't be read");
+                 fs::remove_all(tmp, ec);
+@@ -363,6 +370,44 @@ namespace {
+     }
+ }
+ 
++#if defined(__PS4__)
++namespace blitz {
++    // Everything in /data/blitzrecomp/addons, installed as picked files are on a computer; the words for the tab. What
++    // went in moves to addons/added. Also run once at start for the add-ons a package carries (main.cpp).
++    std::string addons_take_folder() {
++        const fs::path from = rom_drop_folder() / "addons";
++        std::error_code ec;
++        fs::create_directories(from, ec);
++        std::vector<fs::path> found;
++        for (const auto& e : fs::directory_iterator(from, ec)) {
++            const std::string name = e.path().filename().string();
++            if (name != "added" && name[0] != '.') found.push_back(e.path());
++        }
++        if (found.empty()) return "Nothing to add. Copy add-ons to " + from.string() + " over FTP, then press Add… again.";
++        std::sort(found.begin(), found.end());
++        Report all;
++        fs::create_directories(from / "added", ec);
++        for (const fs::path& p : found) {
++            Report one = install({p});
++            for (const auto& s : one.done) all.add(s);
++            for (const auto& s : one.skipped) all.skip(s);
++            if (one.done.empty() && one.skipped.empty()) all.skip(p.filename().string() + ": not something the game uses");
++            if (!one.done.empty() && one.skipped.empty()) {
++                fs::remove_all(from / "added" / p.filename(), ec);
++                fs::rename(p, from / "added" / p.filename(), ec);
++            }
++        }
++        std::string msg;
++        if (!all.done.empty()) msg = "Added " + (all.done.size() == 1 ? all.done[0] : std::to_string(all.done.size()) + " items") + ".";
++        if (!all.skipped.empty()) msg += (msg.empty() ? "" : " ") + std::string("Skipped: ") + all.skipped[0] + (all.skipped.size() > 1 ? " (+" + std::to_string(all.skipped.size() - 1) + " more)" : "") + ".";
++        if (!all.done.empty()) msg += " Close New Blitz and open it again to use it.";
++        for (const auto& s : all.done) fprintf(stderr, "[addons] added %s\n", s.c_str());
++        for (const auto& s : all.skipped) fprintf(stderr, "[addons] skipped %s\n", s.c_str());
++        return msg;
++    }
++}
++#endif
++
+ namespace recompui {
+     namespace {
+         class AddOnsPanel;
+@@ -596,7 +641,11 @@ namespace recompui {
+                         picked(true, {fs::path{f}});
+                         return;
+                     }
+-#ifdef __APPLE__
++#if defined(__PS4__)
++                    // No file picker on the console: everything in /data/blitzrecomp/addons, put there over FTP. What went in
++                    // moves to addons/added, so the next press doesn't take it again.
++                    tell(blitz::addons_take_folder());
++#elif defined(__APPLE__)
+                     recompui::file::apple::open_panel(true, picked, true);
+ #else
+                     recompui::file::open_file_dialog_multiple([picked](bool ok, const std::list<fs::path>& files) {
+@@ -641,6 +690,11 @@ namespace recompui {
+                     if (SDL_GetTicks() - last < 1000) return;
+                     last = SDL_GetTicks();
+                     if (blitz::pak_server().empty()) {
++#if defined(__PS4__)
++                        tell("This build has no New Blitz server to check. Get the newest with New Blitz on your computer, copy them to " +
++                             (blitz::rom_drop_folder() / "addons").string() + " and press Add….");
++                        return;
++#endif
+                         tell("This build has no New Blitz server to check. Add… installs a pak (.nbpak) from a file.");
+                         return;
+                     }
+diff --git a/src/game/rosters_live.cpp b/src/game/rosters_live.cpp
+index 02e7207..cb55a76 100644
+--- a/src/game/rosters_live.cpp
++++ b/src/game/rosters_live.cpp
+@@ -507,7 +507,19 @@ namespace blitz {
+             json m = json::parse(read_file(p / "manifest.json"), nullptr, false);
+             return m.is_object() && m.contains("updated") && m["updated"].is_string() ? m["updated"].get<std::string>() : std::string{};
+         };
+-        for (const fs::path& root : blitz::content_dirs_newest_first()) {
++        std::vector<fs::path> roots = blitz::content_dirs_newest_first();
++#if defined(__PS4__)
++        // The week a package built on a computer carries (/app0/setup/rosters), when it's newer than the season pak's.
++        {
++            const fs::path setup = recompui::file::get_program_path() / "setup";
++            if (usable(setup / "rosters" / "players.json")) {
++                auto at = roots.begin();
++                while (at != roots.end() && updated(*at / "rosters") > updated(setup / "rosters")) ++at;
++                roots.insert(at, setup);
++            }
++        }
++#endif
++        for (const fs::path& root : roots) {
+             fs::path snapshot = root / "rosters";
+             if (!usable(snapshot / "players.json")) continue;
+             bool have = usable(dir() / "players.json");
+@@ -519,6 +531,11 @@ namespace blitz {
+             for (fs::directory_iterator it{snapshot / "lineups", ec}, end; !ec && it != end; it.increment(ec)) {
+                 fs::copy_file(it->path(), dir() / "lineups" / it->path().filename(), fs::copy_options::overwrite_existing, ec);
+             }
++#if defined(__PS4__)
++            if (std::error_code fec; fs::is_directory(snapshot / "faces", fec)) {
++                fs::copy(snapshot / "faces", dir() / "faces", fs::copy_options::recursive | fs::copy_options::overwrite_existing, fec);
++            }
++#endif
+             fprintf(stderr, "[rosters] %s the snapshot in %s (%s)\n", have ? "updated from" : "started from",
+                     root.string().c_str(), ec ? ec.message().c_str() : "ok");
+             generation++;
+diff --git a/src/game/settings_tabs.cpp b/src/game/settings_tabs.cpp
+index 291e343..7085d73 100644
+--- a/src/game/settings_tabs.cpp
++++ b/src/game/settings_tabs.cpp
+@@ -154,7 +154,10 @@ namespace blitz {
+                           "and bottom. Fit: always 16:9 and whole; bars beside a 4:3 game. Screen shape: the screen's shape; widescreen "
+                           "fills it, a 4:3 game has bars beside it.") + next,
+                           {{0, "match", "Match the game"}, {1, "fill", "Fill"}, {2, "fit", "Fit"}, {3, "screen", "Screen shape"}}, 0u);
+-#if defined(BLITZ_SOFT_RECORDER)
++#if defined(__PS4__)
++        c.add_enum_option("size", "Size", std::string("The clip's picture size. 720p suits the PS4. 1080p may slow the game or skip frames in the clip; 540p is the lightest.") + next,
++                          {{0, "540", "540p"}, {1, "720", "720p"}, {2, "1080", "1080p"}}, 1u);
++#elif defined(BLITZ_SOFT_RECORDER)
+         // The software encoder (a PS5): H.264 only, and 4K, the size the game is drawn at there.
+         c.add_enum_option("size", "Size", std::string("The clip's picture size. A whole game is about 1 GB at 1080p, and 2 to 5 GB in 4K.") + next,
+                           {{0, "720", "720p"}, {1, "1080", "1080p"}, {2, "2160", "4K"}}, 1u);
 diff --git a/src/main/app_log.cpp b/src/main/app_log.cpp
 index 164b3c0..ac3eeee 100644
 --- a/src/main/app_log.cpp
@@ -199,9 +377,28 @@ index d861732..af8091a 100644
 +
 +#endif
 diff --git a/src/main/clip_share.cpp b/src/main/clip_share.cpp
-index e30eb14..fa65844 100644
+index e30eb14..482e2aa 100644
 --- a/src/main/clip_share.cpp
 +++ b/src/main/clip_share.cpp
+@@ -91,15 +91,15 @@ a:focus-visible,button:focus-visible{outline:3px solid #8feff5;outline-offset:3p
+ <h1>Your clips</h1><hr>
+ )HTML";
+         const char* page_end = R"HTML(<p class="small" id="ios" hidden>On an iPhone or iPad, a download goes to the Files app. To put it in Photos, open it there, tap Share, then Save Video.</p>
+-<p class="small">Keep New Blitz open on the PS5 until your downloads finish. They come straight over your own network, not the internet.</p>
++<p class="small">Keep New Blitz open on the PS4 until your downloads finish. They come straight over your own network, not the internet.</p>
+ </main><script>
+ if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.getElementById('ios').hidden=false;
+ document.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-x]');if(!b)return;
+-if(!confirm('Delete '+b.dataset.n+' from the PS5? This can\'t be undone.'))return;
++if(!confirm('Delete '+b.dataset.n+' from the PS4? This can\'t be undone.'))return;
+ b.disabled=true;
+ try{const r=await fetch(b.dataset.x,{method:'POST'});if(!r.ok)throw 0;b.closest('li').remove();}
+-catch(_){b.disabled=false;alert('It couldn\'t be deleted. Is New Blitz still open on the PS5?');}
++catch(_){b.disabled=false;alert('It couldn\'t be deleted. Is New Blitz still open on the PS4?');}
+ });
+ </script></body></html>
+ )HTML";
 @@ -160,7 +160,7 @@ catch(_){b.disabled=false;alert('It couldn\'t be deleted. Is New Blitz still ope
              std::error_code ec;
              const uint64_t size = std::filesystem::file_size(item.file, ec);
@@ -258,7 +455,7 @@ index 88ba5e7..e5c8518 100644
                  s.qr_url = shown_url;
                  s.qr_caption = "Scan with your phone";
 diff --git a/src/main/main.cpp b/src/main/main.cpp
-index 2b93839..023b63f 100644
+index 2b93839..3abea61 100644
 --- a/src/main/main.cpp
 +++ b/src/main/main.cpp
 @@ -287,8 +287,13 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
@@ -275,6 +472,72 @@ index 2b93839..023b63f 100644
      window = SDL_CreateWindow(blitz::program_name.c_str(), 0, 0, width, height, 0);
  #elif defined(BLITZ_IOS)
      // iPhone/iPad: the whole screen, in the app's window scene (SDL's UIKit patch), drawn with Metal; landscape only.
+@@ -391,6 +396,9 @@ namespace blitz {
+     void export_update();              // export_rom.cpp
+     void rosters_check_start();        // rosters_live.cpp (Modern)
+     void paks_at_launch();             // season_pak.cpp
++#if defined(__PS4__)
++    std::string addons_take_folder();  // addons.cpp
++#endif
+     void rosters_update();
+     void crew_update();                // crew.cpp (Modern)
+     void season_pregame_update();      // season_pregame.cpp (Modern)
+@@ -1961,6 +1969,45 @@ int main(int argc, char** argv) {
+         }
+     }
+ #endif
++#if defined(__PS4__)
++    bool setup_addons = false;
++    // A package built on the player's own computer (scripts/build_ps4.sh) can carry that computer's add-ons, and their ROM,
++    // in /app0/setup. Taken in once per package (builder_done names it): paks and add-ons go to the drop folder's places,
++    // which the steps below install from, so nothing has to be copied over FTP.
++    {
++        const std::filesystem::path setup = recompui::file::get_program_path() / "setup", drop = blitz::rom_drop_folder();
++        const std::filesystem::path app = recompui::file::get_app_folder_path(), seen = app / "setup_imported";
++        std::error_code ec;
++        std::string mark, last;
++        std::getline(std::ifstream(setup / "builder_done"), mark);
++        std::getline(std::ifstream(seen), last);
++        if (!mark.empty() && mark != last && !drop.empty()) {
++            bool all = true;
++            auto take = [&all](const std::filesystem::path& from, const std::filesystem::path& to) {
++                std::error_code cec;
++                std::filesystem::create_directories(to.parent_path(), cec);
++                cec.clear();
++                std::filesystem::copy(from, to, std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing, cec);
++                fprintf(stderr, "[setup] %s from the package: %s\n", from.filename().string().c_str(), cec ? cec.message().c_str() : "ok");
++                if (cec) all = false;
++            };
++            for (const auto& e : std::filesystem::directory_iterator(setup / "paks", ec)) take(e.path(), drop / e.path().filename());
++            ec.clear();
++            for (const auto& e : std::filesystem::directory_iterator(setup / "addons", ec)) take(e.path(), drop / "addons" / e.path().filename());
++            std::error_code sec;
++            if (!std::filesystem::exists(recomp::get_config_path() / (std::u8string(blitz::game_id) + u8".z64"), sec) &&
++                std::filesystem::is_regular_file(setup / "blitz.z64", sec)) {
++                std::u8string candidate = blitz::game_id;
++                std::filesystem::create_directories(app, ec);
++                recomp::RomValidationError result = import_rom(setup / "blitz.z64", candidate);
++                fprintf(stderr, "[rom] the ROM inside the package: %s\n", rom_error_text(result).c_str());
++            }
++            std::filesystem::create_directories(seen.parent_path(), ec);
++            if (all) std::ofstream(seen) << mark << "\n";  // a full disk: tried again at the next start
++            setup_addons = true;
++        }
++    }
++#endif
+ #if BLITZ_HAS_ROM_DROP_FOLDER
+     // A computer's Blitz Builder sends its setup (Season, Rules) and the mark that its questions were answered
+     // (builder_done, read by config.cpp) here too: a fresh install has no app folder until it first runs, so they're
+@@ -2068,6 +2115,9 @@ int main(int argc, char** argv) {
+     blitz::experience_started();
+ #if BLITZ_MODERN
+     blitz::paks_at_launch();       // a 2026 Season pak sent to this device; the season server's switches (season_pak.cpp)
++#if defined(__PS4__)
++    if (setup_addons) blitz::addons_take_folder();  // the package's other add-ons, as Add-Ons' Add… would
++#endif
+     blitz::rosters_check_start();  // new weekly lineups, in the background
+ #endif
+ 
 diff --git a/src/main/media.cpp b/src/main/media.cpp
 index 27f31b6..1a978ce 100644
 --- a/src/main/media.cpp
@@ -299,10 +562,10 @@ index 27f31b6..1a978ce 100644
                      {"Delete", [] { press(DoSent); }},
 diff --git a/src/main/platform_ps4.cpp b/src/main/platform_ps4.cpp
 new file mode 100644
-index 0000000..7f57ae1
+index 0000000..372c327
 --- /dev/null
 +++ b/src/main/platform_ps4.cpp
-@@ -0,0 +1,297 @@
+@@ -0,0 +1,333 @@
 +// PS4 host services (from platform_ps5.cpp): the functions src/main/macos_support.mm provides on a Mac (docs/PS5_HOMEBREW.md).
 +#include "blitz_platform.h"
 +#include <filesystem>
@@ -432,6 +695,28 @@ index 0000000..7f57ae1
 +
 +#include <unistd.h>
 +extern "C" void blitz_ps5_crumb(const char* step);  // below
++
++// Threads that must never cost the game a frame: the clip encoder's. 256 is the highest priority, 767 the lowest, 700 what
++// the game's threads have.
++#include <orbis/libkernel.h>
++#include <pthread.h>
++extern "C" void blitz_ps4_background_thread(const char* name) {
++    ps4_kit_name_thread(name);
++    scePthreadSetprio(scePthreadSelf(), 740);
++}
++// x264 makes its own threads through this (the x264 build's -Dpthread_create).
++extern "C" int blitz_x264_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (*entry)(void*), void* arg) {
++    struct Start { void* (*entry)(void*); void* arg; };
++    Start* start = new Start{entry, arg};
++    const int rc = pthread_create(thread, attr, [](void* p) -> void* {
++        Start s = *static_cast<Start*>(p);
++        delete static_cast<Start*>(p);
++        blitz_ps4_background_thread("blitz x264");
++        return s.entry(s.arg);
++    }, start);
++    if (rc != 0) delete start;
++    return rc;
++}
 +
 +// Ending the title: ps4-kit sends exit() and a return from main to the system shell.
 +[[noreturn]] static void catchReturnFromMain(int status) {
@@ -584,7 +869,21 @@ index 0000000..7f57ae1
 +        setenv("HOME", BLITZ_PS5_DATA, 0);
 +        ps4kit::set_force_vsync(true);
 +        // The PS4 schedules strictly by priority, with no time slices: a thread left ready with no core gets a turn.
-+        ps4_kit_start_starvation_guard(100, 200, 690, -1);
++        // First back among the game's own (700); only one still starved there goes above them, for a moment. So the clip
++        // encoder's threads (740) can't push the game aside.
++        ps4_guard_options_t guard{};
++        guard.period_ms = 100;
++        guard.busy_ms = 100;
++        guard.starve_ms = 200;
++        guard.low_share = 2;
++        guard.step[0] = 700;
++        guard.step[1] = 690;
++        guard.hold_ms = 300;
++        guard.turn_ms = 50;
++        guard.log_fd = -1;
++        snprintf(guard.label, sizeof(guard.label), "blitz");
++        ps4_kit_start_guard(&guard);
++        mkdir(BLITZ_PS5_DATA "/addons", 0777);  // Add-Ons -> Add... takes what's put here (addons.cpp)
 +        std::thread(ps5_watch).detach();
 +    }
 +}
@@ -601,7 +900,7 @@ index 0000000..7f57ae1
 +    const char* secure_kind() { return "none"; }
 +}
 diff --git a/src/main/recorder.cpp b/src/main/recorder.cpp
-index a001726..eca56cc 100644
+index a001726..39f75ed 100644
 --- a/src/main/recorder.cpp
 +++ b/src/main/recorder.cpp
 @@ -17,7 +17,7 @@
@@ -622,6 +921,86 @@ index a001726..eca56cc 100644
              // std::filesystem::space says 16 GB there whatever is free (683 GB on a real one, 2026-12-30): the system's own call.
              // (_fstatfs is the only one of its family a title gets; statfs links and crashes.)
              if (_fstatfs == nullptr) return -1;
+@@ -495,6 +495,12 @@ namespace blitz::recorder {
+             o.mic_cleanup = blitz::media_setting_bool("mic_cleanup", true);
+             o.pip_corner = corners[std::min(blitz::media_setting_choice("camera_corner", 0), 3u)];
+             // 1080p is the platform's own default size (b->default_size); 720p is set.
++#ifdef __PS4__
++            static const int ps4_sizes[][2] = {{960, 540}, {1280, 720}, {1920, 1080}};
++            const auto& ps4_size = ps4_sizes[std::min(blitz::media_setting_choice("size", 1), 2u)];
++            o.width = ps4_size[0];
++            o.height = ps4_size[1];
++#else
+             if (blitz::media_setting_choice("size", 1) == 0) {
+                 o.width = 1280;
+                 o.height = 720;
+@@ -503,6 +509,7 @@ namespace blitz::recorder {
+                 o.width = 3840;
+                 o.height = 2160;
+             }
++#endif
+ #if defined(__APPLE__)
+             o.codec = blitz::media_setting_choice("format", 1) == 1 ? "hevc" : "h264";
+ #else
+diff --git a/src/main/recorder_soft.cpp b/src/main/recorder_soft.cpp
+index 472c32b..98526b1 100644
+--- a/src/main/recorder_soft.cpp
++++ b/src/main/recorder_soft.cpp
+@@ -39,6 +39,10 @@ extern "C" {
+ #include <cmnMemory.h>
+ }
+ 
++#ifdef __PS4__
++extern "C" void blitz_ps4_background_thread(const char* name);  // platform_ps4.cpp
++#endif
++
+ namespace blitz::recorder {
+     namespace {
+         constexpr int vi = 60;                  // the core's video times: 1/60 s
+@@ -297,6 +301,9 @@ namespace blitz::recorder {
+                 return true;
+             }
+             void write_loop() {
++#ifdef __PS4__
++                blitz_ps4_background_thread("blitz clip disk");
++#endif
+                 std::unique_lock lock(wm);
+                 while (true) {
+                     wake.wait(lock, [this] { return ending || !queue.empty(); });
+@@ -768,7 +775,14 @@ namespace blitz::recorder {
+                 const bool big = config.width * config.height > 1920 * 1088;
+                 x264_param_t p;
+                 const char* preset = getenv("BLITZ_RECORD_PRESET");
++#ifdef __PS4__
++                // The PS4's Jaguar cores: measured against its instruction set, 720p at superfast is about one core's work.
++                const int default_threads = 3;
++                if (preset == nullptr) preset = config.height > 800 ? "ultrafast" : "superfast";
++#else
++                const int default_threads = big ? 8 : 4;
+                 if (preset == nullptr) preset = big ? "superfast" : "veryfast";
++#endif
+                 if (x264_param_default_preset(&p, preset, nullptr) < 0) {
+                     error = "x264 doesn't know that preset";
+                     return false;
+@@ -777,7 +791,7 @@ namespace blitz::recorder {
+                 p.i_width = config.width;
+                 p.i_height = config.height;
+                 p.i_csp = X264_CSP_NV12;
+-                p.i_threads = env_int("BLITZ_RECORD_THREADS", big ? 8 : 4);
++                p.i_threads = env_int("BLITZ_RECORD_THREADS", default_threads);
+                 p.b_vfr_input = 1;
+                 p.i_fps_num = uint32_t(config.fps);
+                 p.i_fps_den = 1;
+@@ -847,6 +861,9 @@ namespace blitz::recorder {
+             }
+ 
+             void run() {
++#ifdef __PS4__
++                blitz_ps4_background_thread("blitz clip");
++#endif
+                 std::string error;
+                 const bool ok = start(error);
+                 {
 diff --git a/src/main/rom_upload.cpp b/src/main/rom_upload.cpp
 index 622792f..c27ee13 100644
 --- a/src/main/rom_upload.cpp
