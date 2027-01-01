@@ -1,33 +1,43 @@
 # Testing
 
-What was tested, how, and what was not. Last updated 2026-12-31, 1.0.0.
+What was tested, how, and what was not. Last updated 2027-01-01, 1.1.0.
 
 ## On a real PS4
+
+Version 1.0.0. Nothing new in 1.1.0 has been tried on a console yet.
 
 | Check | Result |
 |---|---|
 | Install the `.pkg` with GoldHEN and start it | works |
 | Playing the game | reported as running great by the owner of this repo |
-| Add-Ons, **Check** | can't download: the build has no server address (see the [readme](README.md#add-ons-the-2026-season-and-other-leagues)) |
+| Add-Ons, **Check** | can't download: the build has no server address (see the [readme](README.md#add-ons-and-mods)) |
 
 One console. No frame rates were measured.
 
 ## On a computer
 
+Version 1.1.0.
+
 | Check | Result |
 |---|---|
-| The whole script, from an empty folder, with a v1.0 ROM | builds, and the result has the same functions and files as the app played on the PS4. Stopping it and running it again also works |
+| The whole Linux script, in a folder with a space in its name, over a 1.0.0 work folder, with a v1.0 ROM | builds. New Blitz itself was built again from fresh sources; the toolchain and Mesa were kept from the 1.0.0 test, which started from an empty folder |
+| Functions and files of the result | the same as in the hand-made package for the PS4 |
+| Getting the newest add-ons | New Blitz's own Linux app downloaded all four paks and the rosters, and the check passed. This was against a copy of the add-ons on a local test server, because the test computer can't reach the real one |
+| An add-on server that doesn't answer | the builder stops and says so |
 | Functions the app takes from the PS4's system | every one is in the system library stubs |
 | The package's checksums and signatures (LibOrbisPkg) | all correct |
+| The Windows builder's script | no errors in PowerShell 7 on Linux, with stand-ins for Windows and Ubuntu. Paths with spaces and apostrophes work |
+| Creator Mode's encoder speed | 720p took 7 ms a frame on one core of a server, which isn't a PS4 |
 
 The app can't run on a computer, so nothing about the game itself was tested there.
 
-The app played on the PS4 was built by hand from the same source, before this script existed. Since then only the declaration of one sound function was corrected, which doesn't change what it does.
-
 ## Not tested
 
-- The build on a fresh Windows computer with WSL, or on Linux Mint
-- Add-ons copied by hand
+- The Windows builder on a real Windows computer, including setting up Ubuntu
+- Creator Mode on a PS4: speed, picture, sound, and getting clips to a phone
+- Add-ons, rosters and the ROM from inside the package on a PS4
+- The **Add…** button and texture packs on a PS4
+- The build on Linux Mint
 - Two to four controllers, phone controllers, sending the ROM from a phone
 - Save states, Redo Play, and saves after updating
 - A v1.1 ROM

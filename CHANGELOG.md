@@ -5,11 +5,28 @@ Newest first. Versions without `-beta` are stable.
 ## Unreleased
 
 **Still to check**
-- [ ] The 2026 Season and league add-ons, copied by hand
+- [ ] Creator Mode on a PS4: speed, picture, sound, and getting the clips
+- [ ] Add-ons that come inside the package
+- [ ] The Windows builder on a computer that never had Ubuntu
+- [ ] Texture packs (`.rtz`)
 - [ ] Two or more controllers, and phone controllers
 - [ ] Save states, Redo Play, and saves after an update
 - [ ] Long sessions
 - [ ] A PS4 Pro, and other PS4 models and firmwares
+
+## 1.1.0 - 2027-01-01
+
+Built and checked on a computer. Not played on a PS4 yet.
+
+**Added**
+- **Double-click builder for Windows.** It sets up everything, asks for your ROM and leaves the finished package in a folder.
+- The **newest add-ons and weekly rosters** are downloaded first, checked against New Blitz's current list, and built into your package with your ROM. No FTP needed.
+- **Creator Mode**, the clip recorder, at 540p, 720p or 1080p.
+- **Mods:** RT64 texture packs, and a folder for your own add-ons.
+- **Add…** in the Add-Ons tab installs everything in `/data/blitzrecomp/addons`.
+
+**Fixed**
+- Add-ons could be refused or ignored. The 1.0.0 build called itself build 1, and add-ons ask for build 593 or newer. It now has New Blitz 1.1.8's own number, 1388. If you built 1.0.0, build this version.
 
 ## 1.0.0 - 2026-12-31
 

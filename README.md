@@ -1,10 +1,10 @@
 # New Blitz for PS4
 
-**Version 1.0.0** · [Changelog](CHANGELOG.md)
+**Version 1.1.0** · [Changelog](CHANGELOG.md)
 
 [New Blitz](https://newblitz.com/) running natively on a jailbroken PS4, no emulator. New Blitz is the Blitz Recomp team's fan project that recompiles the Nintendo 64 version of NFL Blitz 2000. This is an unofficial PS4 port, made from their open-source PS5 version.
 
-> **No game files are in this repo or its downloads.** The app contains code made from the game, so there is no ready-made `.pkg` here. One script builds it on your computer from your own ROM.
+> **No game files are in this repo or its downloads.** The app contains code made from the game, so there is no ready-made `.pkg` here. Your computer makes it from your own ROM: on Windows, by double-clicking one file.
 
 ## Install guide
 
@@ -13,105 +13,85 @@ No experience needed. Allow 30 minutes to two hours the first time. Nearly all o
 ### What you need
 
 - A jailbroken PS4 running **GoldHEN**
-- A 64-bit Windows 10 or 11 computer, or one with Ubuntu 24.04 or Linux Mint 22, with about **10 GB free** and 8 GB of memory or more
+- A 64-bit Windows 10 or 11 computer (or Ubuntu 24.04 / Linux Mint 22), with about **15 GB free** and 8 GB of memory or more
 - Your own ROM of **NFL Blitz 2000 (USA)** for the Nintendo 64, v1.0 or v1.1, as `.z64`, `.n64`, `.v64` or a `.zip` with one inside. It can't be provided here.
-- A USB stick formatted as exFAT, or an FTP program such as [FileZilla](https://filezilla-project.org/)
+- A USB stick formatted as exFAT
 
-### Step 1. Get a Linux window
+### Step 1. Download and unzip
 
-<details>
-<summary><b>Windows</b></summary>
+Download **[NewBlitz-PS4.zip](https://github.com/livefilesinfo-sys/new-blitz-ps4/releases/latest/download/NewBlitz-PS4.zip)**. Right-click it, choose **Extract All** and open the `NewBlitz-PS4` folder.
 
-1. Right-click **Start** and open **PowerShell (Admin)** or **Terminal (Admin)**.
-2. Paste this line and press **Enter**:
+### Step 2. Make your package (Windows)
 
-```
-wsl --install -d Ubuntu-24.04
-```
+1. Double-click **`Build New Blitz for PS4.bat`**. If Windows says it protected your PC, press **More info**, then **Run anyway**.
+2. Choose your ROM in the window that opens.
+3. The first time, Windows asks for permission to set up Ubuntu. Press **Yes**. If it then tells you to restart, restart and double-click the same file again.
+4. Wait. It first gets the **newest add-ons and weekly rosters**, then counts to **8/8**.
 
-3. Restart the computer if it asks.
-4. Open **Ubuntu 24.04** from the Start menu. The first time, it asks you to make up a user name and a password. Nothing shows while you type the password. That's normal.
+The folder **`PS4 package`** opens with your `.pkg` in it. Your ROM and the add-ons are already inside, so nothing has to be copied to the PS4 by FTP. Keep the file for yourself.
 
-</details>
+If it stops or you close it, double-click it again. It goes on where it left off.
 
 <details>
-<summary><b>Linux</b> (Ubuntu 24.04 or Mint 22)</summary>
+<summary><b>On Linux (Ubuntu 24.04 or Mint 22)</b></summary>
 
-Open a terminal.
-
-</details>
-
-### Step 2. Install the tools
-
-Paste this into the Linux window and press **Enter**. It asks for your password once.
+In a terminal:
 
 ```
-sudo apt update && sudo apt install -y git make curl unzip cmake ninja-build clang clang-20 lld-20 llvm-20 glslang-tools dotnet-sdk-8.0 golang-go flex bison zstd python3-venv pkg-config libdrm-dev
-```
-
-### Step 3. Download this project
-
-```
+sudo apt update && sudo apt install -y git make curl unzip cmake ninja-build clang clang-20 lld-20 llvm-20 glslang-tools dotnet-sdk-8.0 golang-go flex bison zstd python3-venv pkg-config libdrm-dev nasm xvfb mesa-vulkan-drivers libsdl2-2.0-0 libfreetype6 libvulkan1
 curl -L -o NewBlitz-PS4.zip https://github.com/livefilesinfo-sys/new-blitz-ps4/releases/latest/download/NewBlitz-PS4.zip
 unzip NewBlitz-PS4.zip
 cd NewBlitz-PS4
 ```
 
-### Step 4. Put your ROM next to it
-
-- **Windows:** type `explorer.exe .` (with the dot) and press **Enter**. The folder opens. Copy your ROM into it.
-- **Linux:** copy your ROM into the `NewBlitz-PS4` folder in your home folder.
-
-### Step 5. Build it
-
-Type this with your ROM's real name between the quotes:
+Copy your ROM into that folder and type this, with your ROM's real name between the quotes:
 
 ```
 bash scripts/build_ps4.sh "NFL Blitz 2000 (USA).zip"
 ```
 
-It counts from **1/7** to **7/7**. Steps 5 and 7 take the longest. When you see **`Done:`**, the app is in the `out` folder as **`New-Blitz-PS4-v01.00.pkg`**.
+The package is in the `out` folder.
 
-If it stops or you have to close it, run the same line again. It goes on where it left off.
+</details>
 
-Keep the `.pkg` for yourself: it has code made from your ROM in it.
-
-### Step 6. Install it on the PS4
+### Step 3. Install it on the PS4
 
 1. Copy the `.pkg` to the USB stick, not inside a folder.
 2. Put the stick in the PS4. Open **Settings → GoldHEN → Package Installer** (on some versions it's under **Debug Settings → Game**) and choose the file.
-
-### Step 7. Copy the ROM and play
-
-1. In GoldHEN's settings, turn on the **FTP server**. In FileZilla, connect to your PS4's address with port **2121**.
-2. Open `/data`, make a folder called **`blitzrecomp`** and copy your ROM into it.
-3. Start **New Blitz**. The first start is slower, because it prepares the graphics.
-
-No FTP? Start the game without a ROM and it shows a code to scan. Your phone then sends the ROM over your Wi-Fi.
+3. Start **New Blitz**. The first start is slower, because it takes in the add-ons and prepares the graphics.
 
 **Press the touchpad for Settings.** Hold it for the shortcuts, such as save states.
 
-## Add-ons (the 2026 Season and other leagues)
+## Add-ons and mods
 
-The PS4 can't download these by itself. The New Blitz team leaves the address of its add-on server out of the public source, so a build like this one doesn't have it. Use their computer app to get them:
+**Included by themselves:** the 2026 Season, every league New Blitz offers, and the newest weekly rosters. The builder runs New Blitz's own computer app for a moment to download them the official way, then checks each one against New Blitz's current list. If one isn't the newest, it tells you and stops.
 
-1. Install [New Blitz for your computer](https://newblitz.com/download), open it and give it your ROM. Add the 2026 Season in **Add-Ons**, and press **Check** for the others.
-2. Close New Blitz on the PS4.
-3. On Windows, press **Windows + R** and open `%LOCALAPPDATA%\Blitz2026Recompiled\paks`.
-4. **2026 Season:** copy `season2026.nbpak` to `/data/blitzrecomp/` on the PS4. It is installed at the next start.
-5. **Other leagues:** copy the league's whole folder to `/data/blitzrecomp/Blitz2026Recompiled/paks/`. Make the `paks` folder if it isn't there.
+**To update later:** run the builder again and install the new `.pkg` over the old one. Your saves stay. After the first time this takes a few minutes. The PS4 can't download them by itself, because the New Blitz team leaves the address of its add-on server out of the public source.
 
-Repeat this to get newer rosters. This way of adding them follows from the source and [hasn't been confirmed on a PS4 yet](TESTING.md).
+**Your own extras:** put them in the folder **`My add-ons and mods`** before you build: `.nbpak` paks, `.rtz` texture packs, art, announcer sounds, rules, roster packs and uniform sets. Anything you already added to New Blitz on the same Windows computer comes along too.
+
+**Over FTP instead:** copy them to `/data/blitzrecomp/addons` on the PS4, press **Add…** in **Settings → Add-Ons**, then restart New Blitz.
+
+New Blitz has no code mods. Add-ons and texture packs are all it takes.
+
+## Creator Mode (record clips)
+
+1. Hold the **touchpad** and hold **✕** for two seconds. The Creator Mode bar appears.
+2. Hold **R3** and press **up** on the D-pad to record or pause, **down** to stop and save, **left** twice to throw the clip away.
+3. To get your clips, open **Settings → Media → Clips** and scan the code with your phone, or copy them over FTP from `/data/blitzrecomp/Blitz2026Recompiled/recordings`.
+
+Clips are 720p. Settings → Media also has 540p and 1080p. If the game slows down while recording, choose 540p. This is new and [hasn't been tried on a PS4 yet](TESTING.md).
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
-| `Missing: ...` | Run the line in Step 2 again |
-| `usage: bash scripts/build_ps4.sh ...` | The ROM's name is different, or it isn't in the folder. Type `ls` to see the exact name and keep the quotes |
+| `Ubuntu isn't ready yet` | Restart and open the file again. If it stays, turn on virtualization in the computer's BIOS |
 | `This isn't a ROM New Blitz can use` | You need NFL Blitz 2000, USA, v1.0 or v1.1 |
+| `The newest add-ons couldn't be downloaded` | Check the internet connection and run it again. You can also go on without them |
+| `Missing: ...` (Linux) | Run the `sudo apt` line again |
 | `FAILED. The end of ...` | Run it again. If it stops in the same place, open an issue and paste what it shows |
-| `Killed`, or the computer freezes | Not enough memory. Run `JOBS=1 bash scripts/build_ps4.sh "your ROM.zip"` |
+| `Killed`, or the computer freezes | Not enough memory. Close other programs and run it again |
 | The PS4 doesn't list the `.pkg` | The stick has to be exFAT and the file must not be inside a folder |
 | The game closes or stays black | Open an issue with the files below |
 
@@ -126,8 +106,9 @@ No. Settings and saves are in `/data/blitzrecomp`, and installing a newer `.pkg`
 - **Screen:** 1920x1080.
 - **Graphics:** the same renderer (RT64 on Vulkan), on [ps4-kit](https://github.com/iHaiDeeZ/ps4-kit)'s build of Mesa's RADV driver for the PS4. Prepared shaders are kept, so later starts are faster.
 - **Controllers:** a new driver with one DualShock 4 for each signed-in user. They can be connected and disconnected while playing.
-- **Left out:** Creator Mode (the clip recorder) and mods.
-- **Downloads:** no automatic add-ons, rosters or uniforms, as explained above.
+- **Creator Mode:** the PS4 version records with a software encoder at 720p by default.
+- **Downloads:** add-ons and rosters come with the package instead of downloading on the console, as explained above.
+- **Mods:** RT64 texture packs (`.rtz`) can be added from the Add-Ons tab.
 
 ## Known limits
 
@@ -144,13 +125,17 @@ No. Settings and saves are in `/data/blitzrecomp`, and installing a newer `.pkg`
 | [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) | commit `0a1aaf9`, with [PacBrew](https://github.com/PacBrew)'s C library |
 | [LLVM](https://llvm.org/) | clang 20, C++ library 21.1.8 |
 | [SDL](https://github.com/libsdl-org/SDL) | 2.30.11 |
+| [x264](https://code.videolan.org/videolan/x264) | commit `b35605a` |
+| [vo-aacenc](https://github.com/mstorsjo/vo-aacenc) | commit `41158e4` |
 
 ## What's in here
 
 | Path | |
 |---|---|
+| `Build New Blitz for PS4.bat` | the double-click builder; `scripts/windows_builder.ps1` is what it runs |
 | `scripts/build_ps4.sh` | builds everything and makes the `.pkg` |
-| `patches/newblitz.patch` | the PS4 layer of New Blitz: start-up, memory, network, logs, packaging |
+| `scripts/get_addons.sh`, `collect_addons.py` | download the newest add-ons and check them |
+| `patches/newblitz.patch` | the PS4 layer of New Blitz: start-up, memory, network, logs, Creator Mode, add-ons |
 | `patches/plume.patch`, `rt64.patch` | the picture on the PS4's screen |
 | `patches/sdl2.patch` | PS4 controllers and sound |
 | `patches/recompfrontend.patch`, `sljit.patch` | small compile fixes |
@@ -162,6 +147,7 @@ No. Settings and saves are in `/data/blitzrecomp`, and installing a newer `.pkg`
 - **N64: Recompiled, RT64 and RecompFrontend**: Mr-Wiseguy, Dario and contributors
 - **ps4-kit**: iHaiDeeZ. **RADV**: the Mesa team
 - **OpenOrbis**, **PacBrew** and **LibOrbisPkg** (maxton): the open PS4 toolchain and package tools
+- **x264**: VideoLAN (GPL-2.0 or later). **vo-aacenc**: VisualOn and Martin Storsjö (Apache-2.0)
 - **SDL**: Sam Lantinga and contributors. The PS4 sound driver comes from PacBrew's SDL port
 
 The New Blitz changes are under [GPL-3.0](LICENSE), like New Blitz itself. The SDL patch keeps SDL's zlib license. Everything the script downloads keeps its own license.
