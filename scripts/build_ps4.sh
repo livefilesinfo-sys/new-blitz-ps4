@@ -7,16 +7,25 @@
 # The newest add-ons (2026 Season, leagues, weekly rosters) are downloaded first and go into the package, with your ROM and
 # whatever you put in the folder "My add-ons and mods". Options, in front of the line:
 #   ADDONS=no        no downloaded add-ons          ROM_INSIDE=no    leave the ROM out of the package
+#   PREBUILT=no      build everything here instead of downloading the ready-made parts (PREBUILT.md; 30 minutes to 2 hours)
 #   MY_ADDONS=<folder>, PC_APP=<New Blitz's settings folder on this computer, for the add-ons you put in there>
 set -euo pipefail
 VERSION="${VERSION:-01.10}"
 BUILD=1388  # New Blitz 1.1.8's own number: add-ons say which build they need
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
+# How: fast (the ready-made parts are downloaded, only the game's code is built), full (everything is built here), or
+# make (GitHub's computer makes the ready-made parts; it has no ROM). See PREBUILT.md.
+MODE=fast; [ "${PREBUILT:-yes}" != no ] && [ -f "$HERE/scripts/prebuilt.txt" ] || MODE=full
+[ "${PREBUILT:-}" = make ] && { MODE=make; set -- "$HERE/LICENSE"; }
 [ $# -ge 1 ] && [ -f "$1" ] || { echo "usage: bash scripts/build_ps4.sh <your NFL Blitz 2000 (USA) ROM>"; exit 1; }
 ROM="$(readlink -f "$1")"
 ADDONS="${ADDONS:-yes}"; MY_ADDONS="${MY_ADDONS:-$HERE/My add-ons and mods}"; PC_APP="${PC_APP:-}"
 W="$(readlink -m "${WORK:-$HOME/newblitz-ps4-build}")"
 case "$W" in *" "*) echo "The work folder can't have a space in its name: $W"; exit 1;; esac
+ADDONS_DIR="$W"
+# A computer that already built everything goes on with that: nothing is left to do but the package.
+[ $MODE = fast ] && [ -f "$W/.done-mesa" ] && [ -x "$W/build/app/BlitzRecompiled" ] && [ "${PREBUILT:-}" != yes ] && MODE=full
+[ $MODE = fast ] && W="$W/fast"
 mkdir -p "$W"/{src,logs,build,tools}
 CORES="$(nproc)"; MEM=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1800000 + 1 ))
 export JOBS="${JOBS:-$(( CORES < MEM ? CORES : MEM ))}"
@@ -26,7 +35,8 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 DOT
 unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS || true
 S="$W/src"; OO="$OPENORBIS"; P="$W/prefix"
 
-step() { echo; echo "== $*"; }
+STEPS=8; [ $MODE = fast ] && STEPS=5; STEP=0
+step() { STEP=$((STEP + 1)); echo; echo "== $STEP/$STEPS $*"; }
 done_() { [ -f "$W/.done-$1" ]; }
 mark() { touch "$W/.done-$1"; }
 run() {  # run <log name> <command...>: quiet, with the end of the log when it fails
@@ -44,23 +54,28 @@ get() {  # get <folder> <repo> <commit>: exactly this version
 }
 
 missing=""
-for t in git make curl cmake ninja clang-20 ld.lld-20 llvm-ar-20 clang++ glslangValidator dotnet go flex bison zstd python3 pkg-config unzip nasm xvfb-run; do
+tools="git make curl clang-20 ld.lld-20 llvm-ar-20 zstd python3 unzip dotnet"
+[ $MODE = fast ] || tools="$tools cmake ninja clang++ glslangValidator go flex bison pkg-config nasm"
+[ "$ADDONS" = no ] || [ $MODE = make ] || tools="$tools xvfb-run"
+for t in $tools; do
     command -v $t >/dev/null || missing="$missing $t"
 done
-[ -d /usr/include/libdrm ] || missing="$missing libdrm-dev"
-ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1 || missing="$missing mesa-vulkan-drivers"
+[ $MODE = fast ] || [ -d /usr/include/libdrm ] || missing="$missing libdrm-dev"
+[ "$ADDONS" = no ] || [ $MODE = make ] || ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1 || missing="$missing mesa-vulkan-drivers"
 python3 -c 'import ensurepip' 2>/dev/null || missing="$missing python3-venv"
-[ -z "$missing" ] || { echo "Missing:$missing. Run the 'sudo apt install' line of the install guide first."; exit 1; }
+[ -z "$missing" ] || { echo "Missing:$missing. Run the 'sudo apt install' line of $([ $MODE = fast ] && echo 'the install guide' || echo PREBUILT.md) first."; exit 5; }
 
 if [ -d "$S/newblitz" ] && [ "$(cat "$W/.patches" 2>/dev/null || true)" != "$(cat "$HERE"/patches/*.patch | sha256sum)" ]; then
     echo "A newer version of this project: its changes are applied to fresh sources."
-    rm -rf "$S/newblitz" "$S/.submodules" "$W/build/app" "$W/.done-patches" "$W/.done-recomp" "$W/.done-libs"
+    rm -rf "$S/newblitz" "$S/.submodules" "$W/build/app" "$W/.done-patches" "$W/.done-recomp" "$W/.done-libs" "$W/.done-prebuilt"
 fi
 cat "$HERE"/patches/*.patch | sha256sum > "$W/.patches"
 
-step "1/8 Checking your ROM"
+[ $MODE = make ] && echo "Making the ready-made parts, without a ROM" || step "Checking your ROM"
 get newblitz blitzrecomp/newblitz bc8952c085ace9668168d3085b51588ad8ac573b
 NB="$S/newblitz"
+cd "$NB"
+if [ $MODE != make ]; then
 find "$NB/rom" -type f ! -name README.md -delete
 case "${ROM,,}" in
     *.zip) python3 -I - "$ROM" "$NB/rom" <<'PY'
@@ -76,22 +91,38 @@ PY
     *.z64|*.n64|*.v64) cp "$ROM" "$NB/rom/blitz.${ROM##*.}" ;;
     *) echo "The ROM has to be a .zip, .z64, .n64 or .v64 file"; exit 1 ;;
 esac
-cd "$NB"
 [ -x .venv/bin/python ] || run venv make venv
 make -s rom-import > "$W/logs/rom.log" 2>&1 && make -s rom-verify || { cat "$W/logs/rom.log"; echo "This isn't a ROM New Blitz can use. You need NFL Blitz 2000 (USA), v1.0 or v1.1."; exit 1; }
+fi
 
-step "2/8 The newest add-ons and mods"
+if [ $MODE != make ]; then
+step "The newest add-ons and mods"
 if [ "$ADDONS" = no ]; then echo "   left out (ADDONS=no)"; else
-    bash "$HERE/scripts/get_addons.sh" "$W" || { echo "The newest add-ons couldn't be downloaded. Check the internet connection and run this again, or put ADDONS=no in front of the line to build without them."; exit 4; }
+    bash "$HERE/scripts/get_addons.sh" "$ADDONS_DIR" || { echo "The newest add-ons couldn't be downloaded. Check the internet connection and run this again, or put ADDONS=no in front of the line to build without them."; exit 4; }
 fi
 addons=(--build $BUILD --out "$W/build/setup" --mine "$MY_ADDONS")
-[ "$ADDONS" = no ] || addons+=(--app "$W/addons/home/.config/Blitz2026Recompiled")
+[ "$ADDONS" = no ] || addons+=(--app "$ADDONS_DIR/addons/home/.config/Blitz2026Recompiled")
 [ -z "$PC_APP" ] || addons+=(--app "$PC_APP")
 [ "${ROM_INSIDE:-yes}" = no ] || addons+=(--rom build/baserom.z64)
 rc=0; python3 -I "$HERE/scripts/collect_addons.py" "${addons[@]}" || rc=$?
 [ $rc = 0 ] || { [ $rc = 3 ] && [ "$ADDONS" = no ]; } || { echo "Not every add-on is the newest one. Run this again in a few minutes, or put ADDONS=no in front of the line to build without them."; exit 4; }
 
-step "3/8 Getting the sources"
+fi
+
+if [ $MODE = fast ]; then
+step "The ready-made parts"
+{ read -r url; read -r sum; } < "$HERE/scripts/prebuilt.txt"
+if [ "$(cat "$W/.done-prebuilt" 2>/dev/null || true)" != "$sum" ]; then
+    file="$W/prebuilt.tar.zst"
+    [ -f "$file" ] && echo "$sum  $file" | sha256sum -c --quiet 2>/dev/null || {
+        echo "   downloading"
+        curl -fsSL --retry 3 -o "$file.part" "$url" && mv "$file.part" "$file" && echo "$sum  $file" | sha256sum -c --quiet || {
+            rm -f "$file" "$file.part"
+            echo "The ready-made parts couldn't be downloaded. Run this again, or put PREBUILT=no in front of the line to build everything on this computer."; exit 5; }; }
+    tar -I zstd -xf "$file" -C "$W"; rm -f "$file"; echo "$sum" > "$W/.done-prebuilt"
+fi
+else
+step "Getting the sources"
 if [ ! -f "$S/.submodules" ]; then run submodules git submodule update --init --recursive --depth 1; touch "$S/.submodules"; fi
 get ps4-kit iHaiDeeZ/ps4-kit a59130492a134443ba7ce747e56968127fe11142
 get oo OpenOrbis/OpenOrbis-PS4-Toolchain 0a1aaf9dd4a92695538bdeb09fb056d06dd11725
@@ -124,7 +155,7 @@ STUBS="$W/tools/lib.tar.gz"
 echo "050b4898510dc6836c0d14a54d740c81be9ce376b1f2f8a5e57699eb82d584cf  $STUBS" | sha256sum -c --quiet || { rm -f "$STUBS"; exit 1; }
 
 F="--target=x86_64-pc-freebsd12-elf -D_GNU_SOURCE -D__PS4__ -D__ORBIS__ -D__OPENORBIS__ -D__BSD_VISIBLE -fPIC -funwind-tables -march=btver2 -O2 -isysroot $OO -isystem $PS4_SYSROOT/libc-overlay -isystem $OO/include -w"
-step "4/8 PS4 toolchain"
+step "PS4 toolchain"
 if ! done_ toolchain; then
     rm -rf "$OO" "$PS4_SYSROOT" "$P"; mkdir -p "$OO"/{lib,bin/linux,cmake,usr/bin,usr/include,usr/lib} "$PS4_SYSROOT"/{lib,include} "$P"/{lib,include/SDL2} "$W/host-tools/bin"
     chmod +x "$PS4_KIT"/toolchain/*.sh "$PS4_KIT"/scripts/*.sh "$PS4_KIT"/gpu/*.sh
@@ -161,7 +192,7 @@ if ! done_ toolchain; then
     mark toolchain
 fi
 
-step "5/8 Controllers, sound and fonts (SDL, FreeType, zlib)"
+step "Controllers, sound and fonts (SDL, FreeType, zlib)"
 if ! done_ libs; then
     B="$W/build/zlib"; rm -rf "$B"; mkdir -p "$B"
     for f in "$S"/zlib/*.c; do clang-20 $F -DHAVE_UNISTD_H -c "$f" -o "$B/$(basename "$f").o"; done
@@ -196,7 +227,7 @@ if ! done_ recorder; then  # Creator Mode's picture (x264) and sound (vo-aacenc)
     cd "$NB"; mark recorder
 fi
 
-step "6/8 PS4 graphics driver (Mesa RADV, the first long part)"
+step "PS4 graphics driver (Mesa RADV, the first long part)"
 if ! done_ mesa; then
     D="$S/libdrm"; mkdir -p "$D/include/drm" "$D/amdgpu"; cp /usr/include/libdrm/*.h "$D/include/drm/"; cp /usr/include/xf86drm*.h "$D/"; cp /usr/include/libdrm/amdgpu.h "$D/amdgpu/"
     LDLLD="$(command -v ld.lld-20)"; [ "$LDLLD" = /usr/bin/ld.lld-20 ] || echo "   note: ld.lld-20 is at $LDLLD, Mesa expects /usr/bin"
@@ -207,30 +238,55 @@ if ! done_ mesa; then
     run mesa bash "$PS4_KIT/gpu/build-mesa.sh"; mark mesa
 fi
 
-step "7/8 The game's code, from your ROM"
+fi
+
+[ $MODE = make ] && step "New Blitz's source" || step "The game's code, from your ROM"
 cd "$NB"
+[ $MODE != fast ] || [ -f ext/n64sym/src/builtin_signatures.sig ] || run n64sym git submodule update --init --depth 1 ext/n64sym
 if ! done_ patches; then
-    run patches make patches
+    [ $MODE = fast ] || run patches make patches
     git apply --whitespace=nowarn "$HERE/patches/newblitz.patch"
+    if [ $MODE != fast ]; then
     git -C lib/rt64 apply --whitespace=nowarn "$HERE/patches/rt64.patch"
     git -C lib/rt64/src/contrib/plume apply --whitespace=nowarn "$HERE/patches/plume.patch"
     git -C lib/RecompFrontend apply --whitespace=nowarn "$HERE/patches/recompfrontend.patch"
     git -C lib/N64ModernRuntime/N64Recomp/lib/sljit apply --whitespace=nowarn "$HERE/patches/sljit.patch"
+    fi
     mark patches
 fi
-if ! done_ recomp; then
+if [ $MODE = make ]; then  # only the tools that make the game's code, and empty files in place of that code
+    run n64recomp make build/n64recomp/N64Recomp
+    G=build/engine32/savestate/RecompiledFuncs; mkdir -p $G build/rsp
+    printf '%s\n' '#include "recomp.h"' '#include "blitz_hooks.h"' > $G/funcs.h
+    echo '#include "funcs.h"' > $G/funcs_0.c
+    touch $G/{ss_runtime,ss_sites}.h $G/{recomp_overlays.inl,lookup.cpp} build/engine32/engine32_sites.inc
+    printf '#include "librecomp/%s.hpp"\n' rsp rsp_vu_impl > build/rsp/n_aspMain.cpp
+elif ! done_ recomp; then
     run recomp make recomp-modern rsp
     run savestates python3 tools/savestate/resumable.py --in build/engine32/RecompiledFuncs --out build/engine32/savestate/RecompiledFuncs --rom build/baserom.z64 --sinks sleep,recv
     mark recomp
 fi
 
-step "8/8 New Blitz (the second long part)"
 A="$W/build/app"
+if [ $MODE = fast ]; then
+step "New Blitz"
+run app python3 -I "$HERE/scripts/prebuilt.py" build "$W" "$JOBS"
+# New Blitz's own files next to the app, as its CMakeLists.txt puts them there
+rm -rf "$A/assets" "$A/art"; mkdir -p "$A/art"; cp -R assets "$A/assets"; rm -rf "$A/assets/scss"; cp recompcontrollerdb.txt "$A/"
+cp -R art/blitz2026/files art/blitz2026/logo27 "$A/art/"
+else
+step "New Blitz (the second long part)"
 [ -x "$W/tools/file_to_c" ] || clang++ -std=c++17 -O2 lib/rt64/src/tools/file_to_c/file_to_c.cpp -o "$W/tools/file_to_c"
 run configure cmake -S . -B "$A" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PS4_KIT/toolchain/ps4-kit-toolchain.cmake" \
     -DCLANG_VER=20 -DPS4_KIT_NETFS=OFF -DPS4_MESA_BUILD="$PS4_MESA_BUILD" -DBLITZ_PS4_PREFIX="$P" -DBLITZ_FLAVOUR=modern \
     -DBLITZ_CONTENT=public -DBLITZ_SAVESTATES=ON -DBLITZ_SOFT_RECORDER=ON -DBLITZ_VERSION=1.1.8 -DBLITZ_BUILD_NUMBER=$BUILD -DRT64_HOST_FILE_TO_C="$W/tools/file_to_c"
+if [ $MODE = make ]; then
+    mkdir -p "$HERE/out"
+    run prebuilt python3 -I "$HERE/scripts/prebuilt.py" pack "$W" "$A" "$HERE/out/newblitz-ps4-parts.tar.zst" "$(cat "$W/.patches" | cut -c1-16)"
+    tail -1 "$W/logs/prebuilt.log"; (cd "$HERE/out"; sha256sum newblitz-ps4-parts.tar.zst); exit 0
+fi
 run app ninja -C "$A" -j"$JOBS" BlitzRecompiled BlitzRecompiled_eboot
+fi
 T="$W/build/stage"; rm -rf "$T"; mkdir -p "$T/sce_sys" "$T/packs" "$HERE/out"
 cp "$A/BlitzRecompiled_eboot/eboot.bin" "$T/"; cp -R "$A/assets" "$A/art" "$T/"; cp "$A/recompcontrollerdb.txt" "$T/"; cp art/credits/credits.wms "$T/art/"
 if [ -f "$W/build/setup/builder_done" ]; then cp -R "$W/build/setup" "$T/setup"; fi
