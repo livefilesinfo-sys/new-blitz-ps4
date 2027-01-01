@@ -31,7 +31,10 @@ done_() { [ -f "$W/.done-$1" ]; }
 mark() { touch "$W/.done-$1"; }
 run() {  # run <log name> <command...>: quiet, with the end of the log when it fails
     local log="$W/logs/$1.log"; shift
-    "$@" > "$log" 2>&1 || { echo "FAILED. The end of $log:"; grep -E 'error|Error|FAILED' "$log" | head -15; tail -15 "$log"; exit 1; }
+    "$@" > "$log" 2>&1 && return
+    echo "FAILED. The end of $log:"; { grep -E 'error|Error|ERROR|FAILED' "$log" || true; } | head -15; tail -15 "$log"
+    { echo "New Blitz for PS4 $(cat "$HERE/VERSION"), step: $(basename "$log" .log)"; tail -400 "$log"; } > "$HERE/problem.txt" 2>/dev/null || true
+    echo; echo "The details are in problem.txt, in the folder of this project. Attach it if you open an issue."; exit 1
 }
 get() {  # get <folder> <repo> <commit>: exactly this version
     [ -f "$S/$1/.got" ] && return
@@ -197,6 +200,10 @@ step "6/8 PS4 graphics driver (Mesa RADV, the first long part)"
 if ! done_ mesa; then
     D="$S/libdrm"; mkdir -p "$D/include/drm" "$D/amdgpu"; cp /usr/include/libdrm/*.h "$D/include/drm/"; cp /usr/include/xf86drm*.h "$D/"; cp /usr/include/libdrm/amdgpu.h "$D/amdgpu/"
     LDLLD="$(command -v ld.lld-20)"; [ "$LDLLD" = /usr/bin/ld.lld-20 ] || echo "   note: ld.lld-20 is at $LDLLD, Mesa expects /usr/bin"
+    # Mesa looks for zlib where its own build files are: the one made for the PS4 in step 5, not whatever the computer has.
+    mkdir -p "$W/mesa-pkgconfig/zlib"; cp "$S"/zlib/{zlib,zconf}.h "$W/mesa-pkgconfig/zlib/"
+    printf '%s\n' "Name: zlib" "Description: zlib for the PS4" "Version: $(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\).*/\1/p' "$S/zlib/zlib.h")" \
+        "Cflags: -I$W/mesa-pkgconfig/zlib" "Libs: $P/lib/libz.a" > "$W/mesa-pkgconfig/zlib.pc"
     run mesa bash "$PS4_KIT/gpu/build-mesa.sh"; mark mesa
 fi
 
@@ -236,5 +243,6 @@ OUT="$HERE/out/New-Blitz-PS4-v$VERSION"
 cp "$(tail -1 "$W/logs/package.log")" "$OUT.pkg"; cp "$A/BlitzRecompiled" "$OUT.elf"
 dotnet "$W/tools/pkgtool/PkgTool.Core.dll" pkg_validate "$OUT.pkg" > "$W/logs/validate.log" 2>&1 || true
 if ! grep -q '^\[OK\]' "$W/logs/validate.log" || grep -qv '^\[OK\]' "$W/logs/validate.log"; then grep -v '^\[OK\]' "$W/logs/validate.log"; echo "The package didn't pass its check"; exit 1; fi
+rm -f "$HERE/problem.txt"
 echo; echo "Done: $OUT.pkg"
 echo "It has code made from your ROM, and your add-ons, in it: keep it for yourself."

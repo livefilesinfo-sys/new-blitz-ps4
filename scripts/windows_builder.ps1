@@ -136,7 +136,7 @@ function Main {
         if ((Read-Host 'The newest add-ons are not complete. Build without downloaded add-ons? (Y/N)') -notmatch '^[Yy]') { Stop-Here 'Stopped. Open this file again later: it goes on from here.' }
         $code = Invoke-Linux (Get-BuildScript $Project $rom $pcApp $false)
     }
-    if ($code -ne 0) { Stop-Here "It stopped before the end (see above). Open this file again: it goes on where it stopped.`nIf it stops in the same place twice, open an issue at https://github.com/$Repo/issues with the last lines." }
+    if ($code -ne 0) { Stop-Here "It stopped before the end (see above). Open this file again: it goes on where it stopped.`nIf it stops in the same place twice, open an issue at https://github.com/$Repo/issues and attach problem.txt from this folder." }
 
     $package = Get-ChildItem -LiteralPath (Join-Path $Project 'out') -Filter '*.pkg' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     $folder = Join-Path $Project 'PS4 package'
@@ -145,7 +145,8 @@ function Main {
     Move-Item -LiteralPath $package.FullName -Destination $final -Force
     Write-Host ''
     Say "Finished: $final" 'Green'
-    Say 'Copy it to a USB stick (exFAT, not inside a folder), then on the PS4: GoldHEN, Package Installer. Your ROM and add-ons are already in it.'
+    Say 'Put it on the PS4 with a USB stick (exFAT, not inside a folder) or over FTP (into /data/pkg). Then on the PS4: GoldHEN, Package Installer.'
+    Say 'Your ROM and add-ons are already in it. The readme has the steps.'
     Say 'Keep this file for yourself: it has code made from your ROM in it.'
     Start-Process explorer.exe "/select,`"$final`""
 }
