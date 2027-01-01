@@ -15,7 +15,7 @@ No experience needed. Allow 30 minutes to two hours the first time. Nearly all o
 - A jailbroken PS4 running **GoldHEN**
 - A 64-bit Windows 10 or 11 computer (or Ubuntu 24.04 / Linux Mint 22), with about **15 GB free** and 8 GB of memory or more
 - Your own ROM of **NFL Blitz 2000 (USA)** for the Nintendo 64, v1.0 or v1.1, as `.z64`, `.n64`, `.v64` or a `.zip` with one inside. It can't be provided here.
-- A USB stick formatted as exFAT
+- A way to get the package onto the PS4: a USB stick formatted as exFAT, **or** FTP over your network with a free program such as [FileZilla](https://filezilla-project.org/)
 
 ### Step 1. Download and unzip
 
@@ -56,9 +56,24 @@ The package is in the `out` folder.
 
 ### Step 3. Install it on the PS4
 
-1. Copy the `.pkg` to the USB stick, not inside a folder.
-2. Put the stick in the PS4. Open **Settings → GoldHEN → Package Installer** (on some versions it's under **Debug Settings → Game**) and choose the file.
-3. Start **New Blitz**. The first start is slower, because it takes in the add-ons and prepares the graphics.
+Use a USB stick or FTP, whichever you like. Both install the same package.
+
+**With a USB stick**
+
+1. Copy the `.pkg` to the stick, not inside a folder, and put the stick in the PS4.
+2. Open **Settings → GoldHEN → Package Installer** (on some versions it's under **Debug Settings → Game**) and choose the file. If it isn't listed, set **Package Source** to **usb**.
+
+**With FTP (no stick needed, GoldHEN 2.3 or newer)**
+
+1. **On the PS4,** go to **Settings → GoldHEN** and turn on the **FTP server**. Leave the PS4 on: rest mode stops the transfer.
+2. **On the computer,** open FileZilla. Type the PS4's IP address as the host and **`2121`** as the port, leave the name and password empty, and press **Quickconnect**. The address is in the PS4's **Settings → Network → View Connection Status**.
+3. Open the **`/data/pkg`** folder on the PS4 side. If there is no `pkg` folder inside `data`, make one. Drag the `.pkg` into it and wait until it finishes.
+4. **On the PS4,** set **Package Source** to **Hdd** (`hdd:/data/pkg/`) in GoldHEN's Debug Settings, then open **Package Installer** and choose the file.
+5. Once it's installed, you can delete the `.pkg` from `/data/pkg` to free the space.
+
+**Then play**
+
+Start **New Blitz**. The first start is slower, because it takes in the add-ons and prepares the graphics.
 
 **Press the touchpad for Settings.** Hold it for the shortcuts, such as save states.
 
@@ -92,7 +107,9 @@ Clips are 720p. Settings → Media also has 540p and 1080p. If the game slows do
 | `Missing: ...` (Linux) | Run the `sudo apt` line again |
 | `FAILED. The end of ...` | Run it again. If it stops in the same place, open an issue and paste what it shows |
 | `Killed`, or the computer freezes | Not enough memory. Close other programs and run it again |
-| The PS4 doesn't list the `.pkg` | The stick has to be exFAT and the file must not be inside a folder |
+| The PS4 doesn't list the `.pkg` | USB: the stick has to be exFAT, the file must not be inside a folder, and **Package Source** has to be **usb**. FTP: the file has to be in `/data/pkg`, and **Package Source** has to be **Hdd** |
+| FileZilla can't connect | Check the IP address, the port `2121`, and that the FTP server is on. Both devices have to be on the same network |
+| FileZilla connects but shows no files | **Edit → Settings → FTP**, choose **Active**, and connect again |
 | The game closes or stays black | Open an issue with the files below |
 
 [Open an issue](https://github.com/livefilesinfo-sys/new-blitz-ps4/issues) with your PS4 model, firmware, what happened and whether it happens every time. For a crash, add these from `/data/blitzrecomp/`: `boot.log`, `boot-trace.log`, `crash.log` and `Blitz2026Recompiled/blitz.log`. Say which version you built, and keep the `.elf` from your `out` folder: it turns the addresses in `crash.log` into names. **Don't attach your ROM, the `.pkg` or the `.elf`.**
