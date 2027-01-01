@@ -5,7 +5,6 @@ Newest first. Versions without `-beta` are stable.
 ## Unreleased
 
 **Still to check**
-- [ ] The Windows builder, from start to finish on a real Windows computer
 - [ ] Texture packs (`.rtz`)
 - [ ] Two or more controllers, and phone controllers
 - [ ] Save states, Redo Play, and saves after an update

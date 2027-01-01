@@ -23,6 +23,7 @@ Version 1.1.1.
 | Check | Result |
 |---|---|
 | The whole Linux script on a clean Ubuntu 24.04, with only the tools the Windows builder installs and a v1.0 ROM | builds from an empty folder. The first try stopped at step 6 as on Windows, and after the fix it went on from there to the end |
+| The Windows builder on a real Windows computer | reported as working by the owner of this repo, after 1.1.0 had stopped at step 6 of 8 |
 | Functions and files of the result | the same as in the hand-made package for the PS4 |
 | Getting the newest add-ons | New Blitz's own Linux app downloaded all four paks and the rosters, and the check passed. This was against a copy of the add-ons on a local test server, because the test computer can't reach the real one |
 | An add-on server that doesn't answer | the builder stops and says so |
@@ -35,7 +36,6 @@ The app can't run on a computer, so nothing about the game itself was tested the
 
 ## Not tested
 
-- The Windows builder from start to finish on a real Windows computer. 1.1.0 set up Ubuntu there and got to step 6 of 8, where it stopped. 1.1.1 fixes that
 - Creator Mode's exact frame rate while recording
 - The ROM from inside the package on a PS4 (the tested package had only the add-ons and rosters in it)
 - The **Add…** button and texture packs on a PS4
