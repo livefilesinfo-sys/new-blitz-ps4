@@ -1,0 +1,10 @@
+This folder is optional. The newest 2026 Season, league add-ons and weekly rosters are downloaded for you.
+
+Put your own extras here before you build, and they go into your PS4 package:
+
+  .nbpak              add-on paks
+  .rtz                texture packs (mods)
+  .wms                art
+  .wbk .ptr .bfx      announcer sounds
+  .json               rules
+  folders or .zip     roster packs and uniform sets, as New Blitz's Add-Ons tab takes them
