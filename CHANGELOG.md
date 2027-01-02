@@ -13,7 +13,7 @@ Newest first. Versions without `-beta` are stable.
 
 ## 1.3.0 - 2027-01-01
 
-Played on a real PS4 while streaming to YouTube: the sound is there and the menu opens.
+Played on a real PS4 while streaming to YouTube: the sound is there and the menu opens. On January 2, 2027 it was streamed for 45 minutes with OrbisCast v01.20.
 
 **Added**
 - Streaming with [OrbisCast](https://github.com/livefilesinfo-sys/orbiscast): the game's sound goes into the stream, and its menu opens over the game. GoldHEN can't load plugins into New Blitz by itself, so the app loads OrbisCast's plugin when it is installed. Nothing changes without it. To turn it off, create `/data/blitzrecomp/stream_plugin.off` on the PS4.

@@ -120,7 +120,7 @@ No. Settings and saves are in `/data/blitzrecomp`, and installing a newer `.pkg`
 
 ## Stream it to YouTube
 
-From version 1.3.0 the game can be streamed from the PS4 with its sound, and a microphone plugged into the controller, without a capture card. Install [OrbisCast for the SHARE button](https://github.com/livefilesinfo-sys/orbiscast/releases), open it once, then start New Blitz.
+From version 1.3.0 the game can be streamed from the PS4 with its sound, and a microphone plugged into the controller, without a capture card. Install [OrbisCast for the SHARE button](https://github.com/livefilesinfo-sys/orbiscast/releases) v01.20 or newer, open it once, then start New Blitz.
 
 ## What is different from the PS5 version
 
