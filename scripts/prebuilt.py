@@ -106,6 +106,17 @@ def pack(work, app, out, build_id):
     print(f"{len(names)} files, {out.stat().st_size / 1e6:.0f} MB")
 
 
+def stream_plugin_command(template, source):
+    """The command for one of the game's files, for ps4_stream_plugin.c instead. Its source is the last word."""
+    command, words = [], iter(template[:-1])
+    for word in words:
+        if word in ("-MT", "-MF", "-o"):
+            next(words)
+        elif word != "-MD":
+            command.append(word)
+    return command[:-1] + ["-o", "ps4_stream_plugin.obj", "-c", str(source)]
+
+
 def build(work, jobs):
     data = json.loads((work / "prebuilt.json").read_text())
     app, newblitz = work / "build" / "app", work / "src" / "newblitz"
@@ -128,12 +139,19 @@ def build(work, jobs):
             print(name, flush=True)
             if code:
                 sys.exit(f"{said}\nerror: {name} didn't compile")
+    # Not in the ready-made parts: see ps4_stream_plugin.c.
+    plugin = pathlib.Path(__file__).resolve().with_name("ps4_stream_plugin.c")
+    code, name, said = one(stream_plugin_command(template, plugin))
+    if code:
+        sys.exit(f"{said}\nerror: {name} didn't compile")
     library = app / "libRecompiledFuncs.a"
     library.unlink(missing_ok=True)
     functions = [o for o in objects if o.startswith("CMakeFiles/RecompiledFuncs.dir/")]
     subprocess.run(["llvm-ar-20", "qc", library.name, *sorted(functions, key=lambda o: (o.endswith("ss_runtime.c.obj"), o))], cwd=app, check=True)
     subprocess.run(["llvm-ranlib-20", library.name], cwd=app, check=True)
     link = here(data["link"])
+    link.insert(link.index("--start-group"), "--wrap=sceAudioOutInit")
+    link.insert(link.index("libRecompiledFuncs.a"), "ps4_stream_plugin.obj")
     if subprocess.run(["ld.lld-20", *link[1:]], cwd=app).returncode:
         sys.exit("error: the app didn't link")
 

@@ -10,7 +10,7 @@
 #   PREBUILT=no      build everything here instead of downloading the ready-made parts (PREBUILT.md; 30 minutes to 2 hours)
 #   MY_ADDONS=<folder>, PC_APP=<New Blitz's settings folder on this computer, for the add-ons you put in there>
 set -euo pipefail
-VERSION="${VERSION:-01.10}"
+VERSION="${VERSION:-01.11}"
 BUILD=1388  # New Blitz 1.1.8's own number: add-ons say which build they need
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 # How: fast (the ready-made parts are downloaded, only the game's code is built), full (everything is built here), or
@@ -23,8 +23,6 @@ ADDONS="${ADDONS:-yes}"; MY_ADDONS="${MY_ADDONS:-$HERE/My add-ons and mods}"; PC
 W="$(readlink -m "${WORK:-$HOME/newblitz-ps4-build}")"
 case "$W" in *" "*) echo "The work folder can't have a space in its name: $W"; exit 1;; esac
 ADDONS_DIR="$W"
-# A computer that already built everything goes on with that: nothing is left to do but the package.
-[ $MODE = fast ] && [ -f "$W/.done-mesa" ] && [ -x "$W/build/app/BlitzRecompiled" ] && [ "${PREBUILT:-}" != yes ] && MODE=full
 [ $MODE = fast ] && W="$W/fast"
 mkdir -p "$W"/{src,logs,build,tools}
 CORES="$(nproc)"; MEM=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1800000 + 1 ))

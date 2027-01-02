@@ -1,6 +1,6 @@
 # New Blitz for PS4
 
-**Version 1.2.0** · [Changelog](CHANGELOG.md)
+**Version 1.3.0** · [Changelog](CHANGELOG.md)
 
 [New Blitz](https://newblitz.com/) running natively on a jailbroken PS4, no emulator. New Blitz is the Blitz Recomp team's fan project that recompiles the Nintendo 64 version of NFL Blitz 2000. This is an unofficial PS4 port, made from their open-source PS5 version.
 
@@ -117,6 +117,10 @@ Clips are 720p. Settings → Media also has 540p and 1080p. A full game recorded
 ## Do I lose my saves when I update?
 
 No. Settings and saves are in `/data/blitzrecomp`, and installing a newer `.pkg` over the old one doesn't touch that folder. To be safe, copy the folder to your computer first.
+
+## Stream it to YouTube
+
+From version 1.3.0 the game can be streamed from the PS4 with its sound, and a microphone plugged into the controller, without a capture card. Install [OrbisCast for the SHARE button](https://github.com/livefilesinfo-sys/orbiscast/releases), open it once, then start New Blitz.
 
 ## What is different from the PS5 version
 

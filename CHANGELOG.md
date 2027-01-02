@@ -11,6 +11,16 @@ Newest first. Versions without `-beta` are stable.
 - [ ] Long sessions
 - [ ] A PS4 Pro, and other PS4 models and firmwares
 
+## 1.3.0 - 2027-01-01
+
+Played on a real PS4 while streaming to YouTube: the sound is there and the menu opens.
+
+**Added**
+- Streaming with [OrbisCast](https://github.com/livefilesinfo-sys/orbiscast): the game's sound goes into the stream, and its menu opens over the game. GoldHEN can't load plugins into New Blitz by itself, so the app loads OrbisCast's plugin when it is installed. Nothing changes without it. To turn it off, create `/data/blitzrecomp/stream_plugin.off` on the PS4.
+
+**Changed**
+- Computers that already built everything themselves use the ready-made parts too, because only that build has the change above so far. `PREBUILT=no` still builds everything here, without it.
+
 ## 1.2.0 - 2027-01-01
 
 Only the builder changed. The PS4 app is the same as in 1.1.0.
